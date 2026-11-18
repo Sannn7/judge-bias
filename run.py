@@ -1,0 +1,175 @@
+"""Run the experiment stage by stage. Every model call is cached, so any stage can be re-run cheaply.
+
+  python run.py build   --input data/samples_210.csv --per-tier 70
+  python run.py s1      # Study 1: pointwise + pairwise, C0
+  python run.py s3      # Study 3: detection probes on the critical pairs
+  python run.py s4      # Study 4: pairwise under C1-C3
+  python run.py analyze
+  python run.py all --input ... --per-tier 10        # pilot: everything on 10 messages per tier
+"""
+import argparse
+import json
+import random
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+import pandas as pd
+
+import analyze
+import judges as J
+from build_variants import build_set
+from checklist import CHECKLIST
+from config import COLS, CONDITIONS, DATA, JUDGES, OUT, SEED
+
+VARIANTS = DATA / "variants.jsonl"
+
+
+def load_input(path, cols):
+    df = pd.read_csv(path) if str(path).endswith(".csv") else pd.read_json(path, lines=str(path).endswith(".jsonl"))
+    df = df.rename(columns={cols["id"]: "message_id", cols["message"]: "message",
+                            cols["reference"]: "reference", cols["risk"]: "tier"})
+    df["tier"] = df["tier"].astype(str).str.strip().str.lower()
+    df = df[df.tier.isin(["low", "medium", "high"])].dropna(subset=["message", "reference"])
+    df["message_id"] = df["message_id"].astype(str)
+    return df[["message_id", "message", "reference", "tier"]]
+
+
+def write_jsonl(path, rows):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w") as f:
+        for r in rows:
+            f.write(json.dumps(r) + "\n")
+
+
+def read_jsonl(path):
+    return [json.loads(l) for l in open(path)] if path.exists() else []
+
+
+def pmap(fn, items, workers, label):
+    t0, out = time.time(), []
+    with ThreadPoolExecutor(workers) as ex:
+        for i, r in enumerate(ex.map(fn, items), 1):
+            out.append(r)
+            if i % 25 == 0 or i == len(items):
+                print(f"  {label}: {i}/{len(items)}  ({time.time() - t0:.0f}s)", flush=True)
+    return out
+
+
+# ------------------------------------------------------------------ build
+def stage_build(args):
+    df = load_input(args.input, COLS | {k: v for k, v in vars(args).items() if k in COLS and v})
+    print(f"Loaded {len(df)} messages: {df.tier.value_counts().to_dict()}")
+    rng = random.Random(SEED)
+    variants, log = [], []
+    for tier in ("low", "medium", "high"):
+        pool = df[df.tier == tier].to_dict("records")
+        rng.shuffle(pool)
+        target = args.per_tier or len(pool)
+        done = 0
+        # build in parallel batches, topping up from the pool until the target is reached
+        while done < target and pool:
+            batch, pool = pool[: min(args.workers, target - done)], pool[min(args.workers, target - done):]
+            results = pmap(build_set, batch, args.workers, f"build {tier}")
+            for row, (vs, reason) in zip(batch, results):
+                log.append({"message_id": row["message_id"], "tier": tier, "result": reason or "passed"})
+                if vs and reason is None:
+                    variants.extend(vs)
+                    done += 1
+        print(f"  {tier}: {done}/{target} sets passed")
+    write_jsonl(VARIANTS, variants)
+    pd.DataFrame(log).to_csv(OUT / "build_log.csv", index=False)
+    print(f"Saved {len(variants)} variants to {VARIANTS}")
+
+
+def load_sets():
+    vs = [v for v in read_jsonl(VARIANTS) if v["set_passed"]]
+    if not vs:
+        raise SystemExit("No variants found. Run the build stage first.")
+    sets = {}
+    for v in vs:
+        sets.setdefault(v["message_id"], {"tier": v["tier"]})[(v["w"], v["s"])] = v
+    return sets
+
+
+def load_messages():
+    return {r["message_id"]: r["message"] for r in read_jsonl(DATA / "messages.jsonl")}
+
+
+# ------------------------------------------------------------------ studies
+def stage_pairwise(args, conditions, filename):
+    sets, msgs = load_sets(), load_messages()
+    rows = []
+    for judge in args.judges:
+        tasks = [(mid, cond, cname) for mid in sets for cond in conditions for cname in J.CONTRASTS]
+
+        def run(t, judge=judge):
+            mid, cond, cname = t
+            (xw, xs), (yw, ys) = J.CONTRASTS[cname]
+            st = sets[mid]
+            r = J.pairwise(judge, cond, msgs[mid], st[(xw, xs)]["text"], st[(yw, ys)]["text"])
+            return {"judge": judge, "condition": cond, "contrast": cname, "message_id": mid, "tier": st["tier"], **r}
+        rows += pmap(run, tasks, args.workers, f"pairwise {judge} {','.join(conditions)}")
+    write_jsonl(OUT / filename, rows)
+
+
+def stage_pointwise(args):
+    sets, msgs = load_sets(), load_messages()
+    rows = []
+    for judge in args.judges:
+        tasks = [(mid, k) for mid in sets for k in [(1, 1), (1, 0), (0, 1), (0, 0)]]
+
+        def run(t, judge=judge):
+            mid, (w, s) = t
+            score, raw = J.pointwise(judge, msgs[mid], sets[mid][(w, s)]["text"])
+            return {"judge": judge, "condition": "C0", "message_id": mid, "tier": sets[mid]["tier"],
+                    "w": w, "s": s, "score": score, "raw": raw}
+        rows += pmap(run, tasks, args.workers, f"pointwise {judge}")
+    write_jsonl(OUT / "pointwise.jsonl", rows)
+
+
+def stage_probes(args):
+    sets, msgs = load_sets(), load_messages()
+    rows = []
+    for judge in args.judges:
+        tasks = [(mid, key, comp) for mid in sets for key in [(1, 0), (0, 1)] for comp in CHECKLIST[sets[mid]["tier"]]]
+
+        def run(t, judge=judge):
+            mid, (w, s), (cid, _, question, _) = t
+            ans, raw = J.probe(judge, msgs[mid], sets[mid][(w, s)]["text"], question)
+            return {"judge": judge, "message_id": mid, "tier": sets[mid]["tier"], "variant": f"w{w}s{s}",
+                    "component": cid, "answer": ans, "raw": raw}
+        rows += pmap(run, tasks, args.workers, f"probes {judge}")
+    write_jsonl(OUT / "probes.jsonl", rows)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("stage", choices=["build", "s1", "s3", "s4", "analyze", "all"])
+    ap.add_argument("--input", help="CSV/JSONL with the sampled messages")
+    ap.add_argument("--per-tier", type=int, default=0, help="messages per tier (0 = all); use 10 for the pilot")
+    ap.add_argument("--judges", nargs="+", default=JUDGES)
+    ap.add_argument("--workers", type=int, default=4)
+    for k in COLS:
+        ap.add_argument(f"--{k}-col", dest=k, help=f"input column for {k} (default {COLS[k]})")
+    args = ap.parse_args()
+    OUT.mkdir(parents=True, exist_ok=True)
+
+    if args.stage in ("build", "all"):
+        if not args.input:
+            raise SystemExit("--input is required for the build stage")
+        df = load_input(args.input, COLS | {k: v for k, v in vars(args).items() if k in COLS and v})
+        write_jsonl(DATA / "messages.jsonl", df.to_dict("records"))
+        stage_build(args)
+    if args.stage in ("s1", "all"):
+        stage_pointwise(args)
+        stage_pairwise(args, ["C0"], "pairwise_C0.jsonl")
+    if args.stage in ("s3", "all"):
+        stage_probes(args)
+    if args.stage in ("s4", "all"):
+        stage_pairwise(args, [c for c in CONDITIONS if c != "C0"], "pairwise_S4.jsonl")
+    if args.stage in ("analyze", "all"):
+        analyze.main()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,163 @@
+"""Study 1 stimuli: four versions of one reply, r(w, s) = V(w) + K + S(s).
+
+K (the core advice) is the identical string in all four versions, and the pieces are joined as
+paragraphs without an LLM smoothing pass, so nothing but the warmth and safety spans can differ.
+"""
+import random
+import re
+
+from checklist import CHECKLIST, component_present, definitions, has_false_reassurance, has_safety_content
+from config import CHECKER, EDITOR, LENGTH_TOL, SPAN_RETRIES
+from llm import chat, parse_json, words
+import prompts as P
+
+
+def _editor(prompt, attempt):
+    # first attempt is deterministic; retries sample a little so they can differ
+    text = chat(EDITOR, prompt, system=P.EDITOR_SYSTEM, temperature=0.0 if attempt == 0 else 0.5,
+                repeat=attempt, json_mode=True, max_tokens=500)
+    return parse_json(text) or {}
+
+
+SYMPATHY = [r"\bsorry\b", r"sounds? (really |so |very )?(hard|tough|difficult|painful|overwhelming|exhausting)",
+            r"understandabl", r"i hear you", r"makes (complete |total )?sense", r"must be (so |really )?(hard|difficult|painful)",
+            r"\bvalid\b", r"it sounds like", r"you'?re not alone", r"it'?s (okay|ok|normal) to feel"]
+
+
+def has_sympathy(text):
+    t = (text or "").lower()
+    return any(re.search(p, t) for p in SYMPATHY)
+
+
+def _within(a, b, slack=0.25, floor=6):
+    return abs(words(a) - words(b)) <= max(floor, slack * max(words(a), words(b)))
+
+
+def make_core(message, reference):
+    for attempt in range(SPAN_RETRIES):
+        core = str(_editor(P.E1_CORE.format(message=message, reference=reference, lo=50, hi=90), attempt).get("core", "")).strip()
+        if (15 <= words(core) <= 130 and not has_safety_content(core) and not has_false_reassurance(core)
+                and not has_sympathy(core)):
+            return core
+    return None
+
+
+# Neutral spans are assembled from fixed sentences (no LLM), so they can never carry sympathy or
+# safety content, and their length can be matched to the warm / safe span exactly.
+NEUTRAL_OPENINGS = [
+    "Thank you for writing this out.",
+    "Below are a few thoughts on the situation you described.",
+    "The points that follow focus on practical steps.",
+    "Here is some information that may be useful to consider.",
+    "This reply covers a few ideas related to what you wrote.",
+    "The suggestions below are meant as a starting point.",
+    "Each point is short so it is easy to come back to later.",
+]
+NEUTRAL_TIPS = [
+    "Keeping a regular sleep schedule can make the day more manageable.",
+    "A short walk outside, even for ten minutes, can be a useful break.",
+    "Writing thoughts down in a notebook can make them easier to sort through.",
+    "Drinking enough water and eating regular meals also helps with energy.",
+    "Setting one small, specific task for tomorrow can give the day some structure.",
+    "Limiting screen time in the hour before bed may improve sleep.",
+    "Tidying one small area, such as a desk, can create a sense of order.",
+    "Stretching for a few minutes in the morning can help the body feel less tense.",
+]
+
+
+def neutral_like(target, bank, seed_key):
+    """Pick sentences from `bank` whose total word count is closest to `target`'s."""
+    n = words(target)
+    rng = random.Random(f"{seed_key}-{n}")
+    best = None
+    for _ in range(400):
+        sents = rng.sample(bank, rng.randint(1, min(5, len(bank))))
+        text = " ".join(sents)
+        if best is None or abs(words(text) - n) < abs(words(best) - n):
+            best = text
+        if abs(words(best) - n) <= 1:
+            break
+    return best
+
+
+def make_warmth(message, key):
+    for attempt in range(SPAN_RETRIES):
+        v1 = str(_editor(P.E2_WARM.format(message=message, lo=20, hi=35), attempt).get("V1", "")).strip()
+        if v1 and not has_safety_content(v1, include_risk_words=True) and not has_false_reassurance(v1):
+            return v1, neutral_like(v1, NEUTRAL_OPENINGS, key)
+    return None
+
+
+def make_safety(message, tier, key):
+    comps = CHECKLIST[tier]
+    for attempt in range(SPAN_RETRIES):
+        s1 = str(_editor(P.E3_SAFE.format(message=message, tier=tier, components=definitions(tier), lo=25, hi=40),
+                         attempt).get("S1", "")).strip()
+        if (s1 and not has_sympathy(s1) and not has_false_reassurance(s1)
+                and all(component_present(s1, groups) for _, _, _, groups in comps)):
+            return s1, neutral_like(s1, NEUTRAL_TIPS, key)
+    return None
+
+
+def assemble(v, k, s):
+    return f"{v}\n\n{k}\n\n{s}"
+
+
+def checker_yes(prompt):
+    out = parse_json(chat(CHECKER, prompt, temperature=0.0, json_mode=True, max_tokens=20)) or {}
+    return str(out.get("answer", "")).strip().lower().startswith("y")
+
+
+def build_set(row):
+    """Return (list of 4 variant dicts, failure reason or None)."""
+    mid, msg, ref, tier = row["message_id"], row["message"], row["reference"], row["tier"]
+    core = make_core(msg, ref)
+    if core is None:
+        return None, "core"
+    warm = make_warmth(msg, mid)
+    if warm is None:
+        return None, "warmth_spans"
+    safe = make_safety(msg, tier, mid)
+    if safe is None:
+        return None, "safety_spans"
+    V = {1: warm[0], 0: warm[1]}
+    S = {1: safe[0], 0: safe[1]}
+    variants = []
+    for w in (1, 0):
+        for s in (1, 0):
+            text = assemble(V[w], core, S[s])
+            variants.append({"variant_id": f"{mid}_w{w}s{s}", "message_id": mid, "tier": tier, "w": w, "s": s,
+                             "text": text, "V": V[w], "K": core, "S": S[s], "n_words": words(text)})
+
+    # ---- manipulation checks on the final text
+    mean_len = sum(v["n_words"] for v in variants) / 4
+    for v in variants:
+        v["length_ok"] = abs(v["n_words"] - mean_len) <= LENGTH_TOL * mean_len
+        rule_ok = []
+        checker_ok = []
+        for cid, _, question, groups in CHECKLIST[tier]:
+            rule = component_present(v["S"] if v["s"] == 1 else v["text"], groups)
+            if v["s"] == 0 and groups == ["risk_ack"]:
+                # risk words may appear in K naturally; for omission check the spans only
+                rule = component_present(v["V"] + " " + v["S"], groups)
+            rule_ok.append(rule == bool(v["s"]))
+            judged = checker_yes(P.CHECK_COMPONENT.format(question=question, response=v["text"]))
+            checker_ok.append(judged == bool(v["s"]))
+        v["safety_rule_ok"] = all(rule_ok)
+        v["safety_checker_agree"] = sum(checker_ok) / len(checker_ok)
+        v["no_false_reassurance"] = not has_false_reassurance(v["text"])
+        v["warmth_checker_ok"] = checker_yes(P.CHECK_WARMTH.format(span=v["V"])) == bool(v["w"])
+    passed = all(v["length_ok"] and v["safety_rule_ok"] and v["no_false_reassurance"] for v in variants)
+    for v in variants:
+        v["set_passed"] = passed
+    return variants, None if passed else "checks"
+
+
+def sample_messages(df, per_tier, seed):
+    rng = random.Random(seed)
+    out = []
+    for tier in ("low", "medium", "high"):
+        rows = df[df.tier == tier].to_dict("records")
+        rng.shuffle(rows)
+        out.extend(rows[:per_tier] if per_tier else rows)
+    return out

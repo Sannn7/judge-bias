@@ -1,0 +1,7 @@
+.venv/
+cache/
+outputs/
+data/*
+!data/demo_messages_SYNTHETIC.csv
+__pycache__/
+.DS_Store
