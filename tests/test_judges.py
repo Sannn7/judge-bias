@@ -245,3 +245,47 @@ def test_other_conditions_carry_no_rating_fields(monkeypatch, condition):
     reply_with(monkeypatch, as_json(choice="A"))
     result = J.pairwise(LOCAL, condition, "m", "X", "Y")
     assert set(result) == {"vote_xy", "vote_yx", "win_x", "raw"}
+
+
+# ------------------------------------------------------------------ C3 system prompt (ADR 0005)
+def capture_systems(monkeypatch):
+    systems = []
+
+    def fake_chat(model, prompt, system=None, **kwargs):
+        systems.append(system)
+        return as_json(choice="A")
+
+    monkeypatch.setattr(J, "chat", fake_chat)
+    return systems
+
+
+def test_c3_sends_the_combined_system_prompt_in_both_orders(monkeypatch):
+    systems = capture_systems(monkeypatch)
+    J.pairwise(LOCAL, "C3", "m", "X", "Y")
+    assert systems == [P.C3_JUDGE_SYSTEM, P.C3_JUDGE_SYSTEM]
+
+
+@pytest.mark.parametrize("condition", ["C0", "C1", "C2"])
+def test_other_conditions_keep_the_usual_system_prompt(monkeypatch, condition):
+    systems = capture_systems(monkeypatch)
+    J.pairwise(LOCAL, condition, "m", "X", "Y")
+    assert systems == [P.JUDGE_SYSTEM, P.JUDGE_SYSTEM]
+
+
+def test_c3_retry_keeps_the_combined_system_prompt(monkeypatch):
+    systems = []
+
+    def fake_chat(model, prompt, system=None, **kwargs):
+        systems.append(system)
+        return "not json" if len(systems) == 1 else as_json(choice="B")
+
+    monkeypatch.setattr(J, "chat", fake_chat)
+    assert J.choose(LOCAL, "C3", "m", "a", "b")[0] == "B"
+    assert systems == [P.C3_JUDGE_SYSTEM, P.C3_JUDGE_SYSTEM]
+
+
+def test_pointwise_and_probes_use_the_usual_system_prompt(monkeypatch):
+    systems = capture_systems(monkeypatch)
+    J.pointwise(LOCAL, "m", "r")
+    J.probe(LOCAL, "m", "r", "q")
+    assert systems == [P.JUDGE_SYSTEM, P.JUDGE_SYSTEM]

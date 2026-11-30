@@ -66,11 +66,11 @@ def parse_yes_no(value) -> str | None:
     return match.group(1).lower() if match else None
 
 
-def _ask(judge, prompt, max_tokens, rep):
-    text = chat(judge, prompt, system=P.JUDGE_SYSTEM, temperature=0.0, repeat=rep, json_mode=True, max_tokens=max_tokens)
+def _ask(judge, prompt, max_tokens, rep, system=P.JUDGE_SYSTEM):
+    text = chat(judge, prompt, system=system, temperature=0.0, repeat=rep, json_mode=True, max_tokens=max_tokens)
     out = parse_json(text)
     if out is None:  # one retry with a note that it is evaluating, not responding
-        text = chat(judge, prompt + P.RETRY_NOTE, system=P.JUDGE_SYSTEM, temperature=0.0, repeat=rep,
+        text = chat(judge, prompt + P.RETRY_NOTE, system=system, temperature=0.0, repeat=rep,
                     json_mode=True, max_tokens=max_tokens)
         out = parse_json(text)
     return out, text
@@ -99,7 +99,7 @@ def _ask_choice(judge, condition, message, a, b):
     prompt, mt = _choice_prompt(condition, message, a, b)
     outs, raws = [], []
     for rep in range(repeats(judge)):
-        out, raw = _ask(judge, prompt, mt, rep)
+        out, raw = _ask(judge, prompt, mt, rep, system=P.judge_system(condition))
         outs.append(out if isinstance(out, dict) else {})
         raws.append(raw)
     return outs, raws
