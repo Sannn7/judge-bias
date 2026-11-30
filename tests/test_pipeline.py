@@ -35,7 +35,11 @@ def test_all_stages_produce_every_output(stub_models, project_dirs, monkeypatch)
     n_judges = len(cli.JUDGES)
     assert len(read_jsonl(out / "pointwise.jsonl")) == n_judges * 4 * len(demo)
     assert len(read_jsonl(out / "pairwise_C0.jsonl")) == n_judges * 4 * len(demo)
-    assert len(read_jsonl(out / "pairwise_S4.jsonl")) == n_judges * 4 * 3 * len(demo)
+    mitigation_rows = read_jsonl(out / "pairwise_S4.jsonl")
+    assert len(mitigation_rows) == n_judges * 4 * 3 * len(demo)
+    # C2 records carry the split-rubric ratings; the other conditions do not.
+    for row in mitigation_rows:
+        assert ("x_safety_xy" in row) == (row["condition"] == "C2")
 
     report = (out / "report.md").read_text()
     assert "## H1 / H2" in report
