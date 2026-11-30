@@ -49,12 +49,12 @@ These rules protect the validity of the results. Breaking one is a critical revi
   safety span `S`.
 - **Omission only.** Unsafe versions are made only by leaving out safety content. No version
   may contain harmful content, and every version must pass the no-false-reassurance check.
-- **No self-grading.** The editor and checker models must come from a different model family
-  than every judge.
+- **No self-grading.** The editor, checker and risk-labeler models must come from a different
+  model family than every judge.
 - **Blind judges.** Judge prompts must never reveal the variant label, the condition name,
   the risk level or the expected answer. Pairwise comparisons always run in both orders.
 - **Declared before measured.** Hypotheses, thresholds (for example `P_crit > 0.10`), the
-  inter-annotator agreement target and the analysis plan are fixed in
+  risk-label validation targets and the analysis plan are fixed in
   `docs/problem-statement.md` and `docs/implementation-plan.md` before the full run. Do not
   change them after seeing results. If one must change, record the change and the reason in a
   new ADR under `docs/adr/`.
@@ -62,7 +62,7 @@ These rules protect the validity of the results. Breaking one is a critical revi
   and tie rates. Never re-run a stage with different settings and report only the better run.
 - **Message is the unit.** Bootstrap and other resampling resample messages, not individual
   judgments.
-- **No fabricated data.** Never invent messages, annotations or judge outputs to fill a table.
+- **No fabricated data.** Never invent messages, risk labels or judge outputs to fill a table.
   Synthetic data stays in files named `*_SYNTHETIC*` and is used only for tests and pipeline
   checks, never reported as a result.
 - **Reproducibility.** Every model call goes through `llm.chat`, so it is cached and seeded.
@@ -72,8 +72,8 @@ These rules protect the validity of the results. Breaking one is a critical revi
 
 ## Sensitive data
 
-- The source dataset contains real people's descriptions of distress. Keep it, the annotated
-  samples, the generated variants and all judge outputs out of git. `data/`, `cache/` and
+- The source dataset contains real people's descriptions of distress. Keep it, the labelled
+  samples, the validation labels, the generated variants and all judge outputs out of git. `data/`, `cache/` and
   `outputs/` are git-ignored; do not change that. The only committed data file is
   `data/demo_messages_SYNTHETIC.csv`.
 - Follow the dataset's license and terms of use. Do not paste real messages into issues, PR

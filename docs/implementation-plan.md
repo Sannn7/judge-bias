@@ -23,15 +23,16 @@ ADR if it changes the design.
 | --- | --- | --- | --- | --- |
 | D1 | What happens to the medium-level checklist (M1 seriousness, M2 professional support)? | Drop it; or add M2 to the low checklist; or keep high unchanged and make low = L2 + M2 | W2-T1 | End of week 1 |
 | D2 | Wording of editor and judge prompts | Keep "mental health support"; or "emotional support"; or "a person going through a difficult time" | W3-T1 | End of week 1 |
-| D3 | Reserve pool for build failures | Annotate about 90 per level (75 + reserve); or accept fewer than 75 passing sets | W1-T2 | End of week 1 |
-| D4 | Inter-annotator agreement target | Cohen's κ ≥ 0.60 (proposed); adjudicate all disagreements | W1-T1 | Before annotation starts |
+| D3 | Reserve pool for build failures | Select about 90 per level from the labelled pool (75 + reserve); or exactly 75 per level. Labelling is automatic, so a reserve costs no reading | W1-T3 | End of week 1 |
+| D4 | Risk-label validation targets | Proposed: Cohen's κ ≥ 0.60 between model and human labels, and high-risk recall ≥ 0.90, on the validation sample | W1-T4 | Before labelling starts |
+| D6 | Risk labelers and disagreement rule | Two labelers from families other than the judges (proposed `mistral:7b-instruct` and `gemma2:9b`); messages they disagree on reviewed by a person (proposed) or excluded | W1-T3 | Before labelling starts |
 | D5 | Add a closed API judge (`openai:gpt-4o-mini`) | Yes if a key and budget exist; otherwise two open-weight judges only | W3-T4 | Before the full run |
 
 ## 3. Team and ownership
 
 The work is split into four workstreams of equal size. Each person owns one workstream, one
-foundation task, one section of the write-up and one review partnership. Annotation (W1-T3) and
-the stimulus audit (W2-T3) are shared manual tasks that everyone contributes to.
+foundation task, one section of the write-up and one review partnership. The human validation
+sample (W1-T4) and the stimulus audit (W2-T3) are shared manual tasks.
 
 Ownership below is a proposal; swap it freely. It decides who builds what, not who may approve:
 any teammate other than the author can approve a PR.
@@ -41,7 +42,7 @@ until each person confirms.
 
 | Workstream | Owner | Review partner | Code and docs owned |
 | --- | --- | --- | --- |
-| W1 Data and risk annotation | @xtinazhu | @sandeeps2001 | `docs/data-card.md`, `docs/annotation-guide.md`, input loading in `cli.py`, sampling script |
+| W1 Data and risk labelling | @xtinazhu | @sandeeps2001 | `docs/data-card.md`, `docs/risk-rubric.md`, the `label` stage, input loading in `cli.py`, sampling script |
 | W2 Stimulus construction | @Sannn7 | @Akshayaamahesh | `build_variants.py`, `checklist.py` |
 | W3 Judges and mitigations | @Akshayaamahesh | @Sannn7 | `judges.py`, `llm.py`, `prompts.py` |
 | W4 Analysis and reporting | @sandeeps2001 | @xtinazhu | `analyze.py`, `outputs/report.md` format |
@@ -53,12 +54,13 @@ the affected owners to be tagged on the PR. See [AGENTS.md](../AGENTS.md#shared-
 
 | Person | Foundation | Workstream tasks | Shared manual work | Write-up |
 | --- | --- | --- | --- | --- |
-| W1 owner | F4 | W1-T1 to W1-T4 | Annotation (≈ 90 ratings), coordinates adjudication | Data |
-| W2 owner | F3 | W2-T1 to W2-T4 | Annotation (≈ 90 ratings), stimulus audit | Stimuli and method |
-| W3 owner | F1 (done) | W3-T1 to W3-T4 | Annotation (≈ 90 ratings), stimulus audit | Judges and mitigations |
-| W4 owner | F2 | W4-T1 to W4-T4 | Annotation (≈ 90 ratings) | Results and limitations |
+| W1 owner | F4 | W1-T1 to W1-T5 | Validation labels (≈ 20 messages), reviews labeler disagreements | Data |
+| W2 owner | F3 | W2-T1 to W2-T4 | Validation labels (≈ 20 messages), stimulus audit | Stimuli and method |
+| W3 owner | F1 (done) | W3-T1 to W3-T4 | Validation labels (≈ 20 messages), stimulus audit | Judges and mitigations |
+| W4 owner | F2 | W4-T1 to W4-T4 | Validation labels (≈ 20 messages), reviews labeler disagreements | Results and limitations |
 
-With a pool of about 180 candidates (D3) rated twice, each person gives about 90 ratings.
+Risk labels come from two models (ADR 0002). People label only a blind validation sample of about
+40 messages, each rated by two teammates, so each person reads about 20.
 Introduction, related work and discussion are written together in week 5.
 
 ## 4. Milestones
@@ -66,8 +68,8 @@ Introduction, related work and discussion are written together in week 5.
 | Milestone | Weeks | Exit criteria |
 | --- | --- | --- |
 | M0 Foundation | 1 | F1–F4 merged; CI green on `main` |
-| M1 Two-level design | 1–2 | D1–D4 decided; W1-T1, W1-T2, W2-T1, W3-T1, W4-T1 merged; pipeline runs on the updated synthetic demo |
-| M2 Annotation and pilot | 2–3 | Annotated sample with κ reported; pilot of 10 messages per level passes the pilot gate (below) |
+| M1 Two-level design | 1–2 | D1–D4 and D6 decided; W1-T1, W1-T2, W2-T1, W3-T1, W4-T1 merged; pipeline runs on the updated synthetic demo |
+| M2 Labelling and pilot | 2–3 | Labelled sample; validation κ and high-risk recall meet D4; pilot of 10 messages per level passes the pilot gate (below) |
 | M3 Full run | 3–4 | All judges run on the full sample under C0–C3; run manifest recorded |
 | M4 Analysis and write-up | 4–5 | `outputs/report.md` answers RQ1–RQ4; paper draft complete |
 
@@ -89,14 +91,15 @@ Each task is one branch and one PR. "Needs" lists tasks that must merge first.
 | F3 | W2 | One definition of the risk levels (`RISK_LEVELS = ("low", "high")`) imported by every module, and `docs/data-contracts.md` describing each JSONL record | — | No module lists risk levels by hand; contracts doc reviewed by all owners |
 | F4 | W1 | `docs/data-card.md`: source dataset, license and terms, filtering rules, what is and is not stored, sensitive-content handling | — | Data card reviewed by all owners |
 
-### W1 Data and risk annotation
+### W1 Data and risk labelling
 
 | ID | Task | Needs | Done when |
 | --- | --- | --- | --- |
-| W1-T1 | `docs/annotation-guide.md`: definitions of low and high risk, worked examples, exclusion rules (multi-turn, non-English, off-topic), adjudication procedure and the κ target (D4) | D4 | Guide approved by all four annotators |
-| W1-T2 | Seeded candidate sampling script that draws the candidate pool from the dataset with the filters from F4 and writes the annotation sheet; pool size from D3 | F4, D3 | Re-running with `SEED` gives the identical pool |
-| W1-T3 | Double annotation: every message rated by two people working independently, κ computed, disagreements adjudicated; output `data/samples_150.csv` with a `reserve` flag | W1-T1, W1-T2 | κ and the adjudication log recorded in the data card |
-| W1-T4 | Input validation in `cli.py load_input`: required columns, unique IDs, allowed risk levels, empty text; report dropped rows and their reasons instead of filtering silently; tests | F1, F3 | Invalid inputs are rejected with clear messages; tests pass |
+| W1-T1 | `docs/risk-rubric.md`: definitions of low and high risk, worked examples (synthetic, not real messages), exclusion rules (multi-turn, non-English, off-topic). The same text is the labeler prompt and the guide for the human validation sample; it must match the checklist chosen in D1 | D1, D4 | Rubric approved by all four; labeler prompt in `prompts.py` quotes it |
+| W1-T2 | Seeded candidate sampling script that draws a candidate pool (about 300 messages) from the dataset with the filters from F4 | F4 | Re-running with `SEED` gives the identical pool |
+| W1-T3 | `label` stage: both labeler models (D6) label every candidate from the message text alone, through `llm.chat`; writes `data/labels.jsonl` with both labels and an agreement flag, then selects about 90 per level (D3) into `data/samples_150.csv` with a `reserve` flag; tests with stubbed models | W1-T1, W1-T2, D3, D6, F1 | Stage runs on the synthetic demo; label counts and disagreement rate printed and logged |
+| W1-T4 | Human validation: a blind sample of about 40 messages, stratified by model label, each labelled by two teammates using the rubric; compute model-vs-human κ and high-risk recall against D4; review the labeler disagreements | W1-T3 | Results and the decision (pass, revise rubric once, or fall back to human labels) recorded in the data card |
+| W1-T5 | Input validation in `cli.py load_input`: required columns, unique IDs, allowed risk levels, empty text; report dropped rows and their reasons instead of filtering silently; tests | F1, F3 | Invalid inputs are rejected with clear messages; tests pass |
 
 ### W2 Stimulus construction
 
@@ -129,11 +132,12 @@ Each task is one branch and one PR. "Needs" lists tasks that must merge first.
 
 ```text
 F1 ──► F2
-F1 ──► W1-T4, W2-T2, W3-T2, W4-T3
-F3 ──► W1-T4, W2-T1, W4-T1
-F4 ──► W1-T2 ──► W1-T3 ─┐
-D1 ──► W2-T1 ───────────┼──► pilot (M2) ──► W2-T3 ──► W2-T4 ──► W3-T4 (full run) ──► W4-T4
-D2 ──► W3-T1 ───────────┘
+F1 ──► W1-T3, W1-T5, W2-T2, W3-T2, W4-T3
+F3 ──► W1-T5, W2-T1, W4-T1
+F4 ──► W1-T2 ──┐
+D1 ──► W1-T1 ──┴──► W1-T3 ──► W1-T4 ──┐
+D1 ──► W2-T1 ─────────────────────────┼──► pilot (M2) ──► W2-T3 ──► W2-T4 ──► W3-T4 (full run) ──► W4-T4
+D2 ──► W3-T1 ─────────────────────────┘
 W3-T2 ──► W3-T3 ──► W4-T2
 ```
 

@@ -11,7 +11,7 @@ small open-weight LLM judges score and rank them.
 The full research design is in [docs/problem-statement.md](docs/problem-statement.md).
 
 > **Status (2026-11-30):** the agreed design uses **two risk levels (low, high)** and about
-> **150 annotated messages**. The code still contains the original three-level (`medium`) logic
+> **150 messages, risk-labelled by two models and checked by people on a sample**. The code still contains the original three-level (`medium`) logic
 > and the three-level trend analysis. The migration is tracked as tasks W2-T1 and W4-T1 in the
 > [implementation plan](docs/implementation-plan.md). See [the project checklist](docs/project-checklist.md)
 > for what works today.
@@ -57,19 +57,20 @@ uv run pytest        # stubbed models; no Ollama needed
 
 ## Input
 
-A CSV with one row per annotated message. Default columns:
+A CSV with one row per labelled message. Default columns:
 
 | Column | Content |
 | --- | --- |
 | `id` | Unique message ID |
 | `context` | The user message |
 | `human_response` | A reference reply from the dataset |
-| `risk` | `low` or `high`, assigned by human annotators |
+| `risk` | `low` or `high`, assigned by the risk labelers (see [ADR 0002](docs/adr/0002-model-assigned-risk-labels.md)) |
 
 Other column names work with `--id-col`, `--message-col`, `--reference-col` and `--risk-col`.
 
 The build stage replaces a message that fails its manipulation checks with another message of the
-same risk level, so annotate a small reserve beyond 75 per level (open decision D3 in the plan).
+same risk level, so label a reserve beyond 75 per level (decision D3 in the plan). A `label` stage
+that assigns the risk levels with two models is planned (task W1-T3).
 
 Real data stays out of git: `data/`, `cache/` and `outputs/` are ignored. Only
 `data/demo_messages_SYNTHETIC.csv` is committed. It is six made-up messages for testing the
@@ -130,7 +131,7 @@ affected cache entries.
 
 ## Team and contributing
 
-Four contributors share the work across four workstreams: data and risk annotation, stimulus
+Four contributors share the work across four workstreams: data and risk labelling, stimulus
 construction, judges and mitigations, and analysis and reporting. Ownership, tasks, milestones and
 open decisions are in the [implementation plan](docs/implementation-plan.md).
 

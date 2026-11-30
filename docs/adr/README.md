@@ -8,4 +8,5 @@ File name: `NNNN-short-title.md`. Sections: Status, Context, Decision, Consequen
 
 | ADR | Title | Status |
 | --- | --- | --- |
-| [0001](0001-two-risk-levels-and-150-messages.md) | Two risk levels and about 150 annotated messages | Accepted |
+| [0001](0001-two-risk-levels-and-150-messages.md) | Two risk levels and about 150 annotated messages | Accepted; labelling method superseded by 0002 |
+| [0002](0002-model-assigned-risk-labels.md) | Model-assigned risk labels with a human validation sample | Accepted |

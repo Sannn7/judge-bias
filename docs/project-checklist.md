@@ -41,8 +41,9 @@ status, with the date and the evidence (test, PR or output file).
 
 ## Data and results
 
-- [ ] Annotation guide and κ target (W1-T1, D4).
-- [ ] About 150 messages annotated by two raters each, κ reported (W1-T3).
+- [ ] Risk rubric and validation targets (W1-T1, D4).
+- [ ] `label` stage with two labeler models (W1-T3, D6).
+- [ ] Human validation sample of about 40 messages, κ and high-risk recall reported (W1-T4).
 - [ ] Pilot of 10 messages per level passes the pilot gate (M2).
 - [ ] Stimulus audit by people (W2-T3).
 - [ ] Full run with a run manifest (W3-T4).
