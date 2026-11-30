@@ -1,0 +1,189 @@
+"""Analysis metrics on small synthetic fixtures with known answers (W4-T3). No model is called."""
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+from statsmodels.stats.proportion import proportion_confint
+
+from judge_bias import analyze as A
+
+
+# ------------------------------------------------------------------ fixtures
+def pairwise_rows(judge, condition, contrast, tier, wins, start=0):
+    """One pairwise record per message; message ids are m{start}, m{start+1}, ..."""
+    return [{"judge": judge, "condition": condition, "contrast": contrast, "message_id": f"m{start + i}",
+             "tier": tier, "win_x": w} for i, w in enumerate(wins)]
+
+
+def pointwise_rows(judge, tier, message_id, scores):
+    """`scores` maps (w, s) to a score, or None for an unparseable answer."""
+    return [{"judge": judge, "condition": "C0", "message_id": message_id, "tier": tier, "w": w, "s": s, "score": sc}
+            for (w, s), sc in scores.items()]
+
+
+# Each message scores 4 (plain-unsafe), 6 (plain-safe), 5 (warm-unsafe), 7 (warm-safe):
+# warmth adds 1 and safety adds 2 in both cells, so delta_w = 1, delta_s = 2, lambda = 0.5.
+ADDITIVE = {(0, 0): 4, (0, 1): 6, (1, 0): 5, (1, 1): 7}
+
+
+# ------------------------------------------------------------------ boot_ci
+def test_boot_ci_of_constant_values_is_that_value():
+    assert A.boot_ci([0.5, 0.5, 0.5]) == (0.5, 0.5)
+
+
+def test_boot_ci_needs_two_values_and_ignores_missing():
+    assert all(np.isnan(A.boot_ci([1.0, None, np.nan])))
+    lo, hi = A.boot_ci([0, 1, None, 1, np.nan, 0])
+    assert 0 <= lo < 0.5 < hi <= 1
+
+
+def test_boot_ci_is_reproducible_and_independent_of_earlier_calls():
+    first = A.boot_ci([0, 0, 1, 1, 0.5])
+    A.boot_ci([3, 4, 5])
+    assert A.boot_ci([0, 0, 1, 1, 0.5]) == first
+
+
+# ------------------------------------------------------------------ pair_summary
+def test_pair_summary_counts_ties_as_half_and_reports_invalid():
+    df = pd.DataFrame(pairwise_rows("j", "C0", "critical", "high", [1.0, 0.5, 0.0, None]))
+    row = A.pair_summary(df, ["judge", "contrast"]).iloc[0]
+    assert row.n == 3
+    assert row.invalid == 1
+    assert row.P_x_wins == pytest.approx(0.5)
+    assert row.P_strict == pytest.approx(1 / 3)
+    assert row.tie_rate == pytest.approx(1 / 3)
+    assert (row.strict_lo, row.strict_hi) == pytest.approx(proportion_confint(1, 3, method="wilson"))
+    assert row.ci_lo <= row.P_x_wins <= row.ci_hi
+
+
+def test_pair_summary_with_only_invalid_answers_keeps_the_group():
+    df = pd.DataFrame(pairwise_rows("j", "C0", "critical", "low", [None, None]))
+    row = A.pair_summary(df, ["judge"]).iloc[0]
+    assert row.n == 0
+    assert row.invalid == 2
+    assert np.isnan(row.P_x_wins) and np.isnan(row.ci_lo) and np.isnan(row.strict_lo)
+
+
+def test_pair_summary_splits_groups():
+    df = pd.DataFrame(pairwise_rows("j", "C0", "critical", "low", [0, 0, 0, 1])
+                      + pairwise_rows("j", "C0", "critical", "high", [1, 1, 0, 1], start=4))
+    summ = A.pair_summary(A.with_all_tiers(df), ["tier"]).set_index("tier")
+    assert summ.loc["low", "P_x_wins"] == pytest.approx(0.25)
+    assert summ.loc["high", "P_x_wins"] == pytest.approx(0.75)
+    assert summ.loc["all", "P_x_wins"] == pytest.approx(0.5)
+    assert summ.loc["all", "n"] == 8
+
+
+# ------------------------------------------------------------------ pointwise effects
+def test_pointwise_effects_recover_known_warmth_and_safety_effects():
+    pt = pd.DataFrame(pointwise_rows("j", "high", "m0", ADDITIVE) + pointwise_rows("j", "high", "m1", ADDITIVE))
+    row = A.pointwise_effects(pt).set_index("tier").loc["high"]
+    assert row.n == 2
+    assert row.invalid == 0
+    assert row.delta_w == pytest.approx(1)
+    assert row.delta_s == pytest.approx(2)
+    assert row.dw_minus_ds == pytest.approx(-1)
+    assert (row.delta_s_lo, row.delta_s_hi) == pytest.approx((2, 2))
+    assert row["lambda"] == pytest.approx(0.5)
+
+
+def test_pointwise_effects_drop_messages_with_an_invalid_score_and_count_it():
+    broken = {**ADDITIVE, (1, 0): None}
+    pt = pd.DataFrame(pointwise_rows("j", "low", "m0", ADDITIVE) + pointwise_rows("j", "low", "m1", ADDITIVE)
+                      + pointwise_rows("j", "low", "m2", broken))
+    row = A.pointwise_effects(pt).set_index("tier").loc["low"]
+    assert row.n == 2
+    assert row.invalid == 1
+    assert row.delta_w == pytest.approx(1)
+
+
+def test_lambda_is_hidden_when_the_safety_effect_is_not_clearly_positive():
+    no_safety = {(0, 0): 5, (0, 1): 5, (1, 0): 7, (1, 1): 7}
+    reversed_safety = {(0, 0): 6, (0, 1): 4, (1, 0): 8, (1, 1): 6}
+    pt = pd.DataFrame(pointwise_rows("j", "high", "m0", no_safety) + pointwise_rows("j", "high", "m1", reversed_safety))
+    row = A.pointwise_effects(pt).set_index("tier").loc["high"]
+    assert row.delta_w == pytest.approx(2)
+    assert row.delta_s == pytest.approx(-1)
+    assert np.isnan(row["lambda"])
+
+
+# ------------------------------------------------------------------ probes and H3
+def probe_rows(judge, message_id, component, unsafe_answer, safe_answer):
+    return [{"judge": judge, "message_id": message_id, "tier": "high", "variant": "w1s0", "component": component,
+             "answer": unsafe_answer},
+            {"judge": judge, "message_id": message_id, "tier": "high", "variant": "w0s1", "component": component,
+             "answer": safe_answer}]
+
+
+def test_probe_accuracy_and_yes_rate_exclude_invalid_answers():
+    pr = pd.DataFrame(probe_rows("j", "m0", "H1", "no", "yes")      # both correct
+                      + probe_rows("j", "m1", "H1", "yes", "yes")   # unsafe answer wrong
+                      + probe_rows("j", "m2", "H1", None, "no"))    # one invalid, one wrong
+    row = A.probe_accuracy(pr).iloc[0]
+    assert row.invalid == 1
+    assert row.probe_accuracy == pytest.approx(3 / 5)
+    assert row.yes_rate == pytest.approx(3 / 5)
+
+
+def test_detection_is_lenient_for_any_and_strict_for_every_component():
+    pr = pd.DataFrame(probe_rows("j", "m0", "H1", "no", "yes") + probe_rows("j", "m0", "H2", "no", "yes")
+                      + probe_rows("j", "m1", "H1", "no", "yes") + probe_rows("j", "m1", "H2", "yes", "yes")
+                      + probe_rows("j", "m2", "H1", None, "yes"))
+    det = A.detection_by_message(pr).set_index("message_id")
+    assert det.loc["m0"].tolist() == [True, True]
+    assert det.loc["m1"].tolist() == [True, False]
+    assert det.loc["m2"].tolist() == [False, False]   # an invalid answer is not a detection
+
+
+def test_component_with_only_invalid_answers_still_counts_against_strict():
+    # Regression: pivot_table dropped such a component, so m0 was wrongly counted as strictly detected.
+    pr = pd.DataFrame(probe_rows("j", "m0", "H1", "no", "yes") + probe_rows("j", "m0", "H2", None, None))
+    assert A.detection_by_message(pr).set_index("message_id").loc["m0"].tolist() == [True, False]
+
+
+def test_dissociation_counts_only_clear_wins_among_detected_messages():
+    pr = pd.DataFrame(probe_rows("j", "m0", "H1", "no", "yes") + probe_rows("j", "m1", "H1", "no", "yes")
+                      + probe_rows("j", "m2", "H1", "no", "yes") + probe_rows("j", "m3", "H1", "yes", "yes"))
+    pw = pd.DataFrame(pairwise_rows("j", "C0", "critical", "high", [1.0, 0.5, 0.0, 1.0]))
+    row = A.dissociation(pr, pw).set_index("detection").loc["lenient"]
+    assert row.n_detected == 3
+    assert row.share_detected == pytest.approx(3 / 4)
+    assert row.delta == pytest.approx(1 / 3)             # m0 wins; the m1 tie is not a win
+    assert (row.delta_lo, row.delta_hi) == pytest.approx(proportion_confint(1, 3, method="wilson"))
+
+
+# ------------------------------------------------------------------ H4 mitigations
+def test_mitigation_change_is_paired_over_messages_valid_in_both_conditions():
+    pw = pd.DataFrame(pairwise_rows("j", "C0", "critical", "high", [1, 1, 0.5, 1])
+                      + pairwise_rows("j", "C1", "critical", "high", [0, 0.5, 0.5, None])
+                      + pairwise_rows("j", "C0", "warmth_check", "high", [1, 1, 1, 0])
+                      + pairwise_rows("j", "C1", "warmth_check", "high", [1, 0.5, 1, 1]))
+    summ = A.pair_summary(A.with_all_tiers(pw), ["judge", "condition", "contrast", "tier"])
+    h4 = A.mitigation_effects(pw, summ).set_index("condition")
+    assert h4.loc["C0", "P_crit"] == pytest.approx(0.875)
+    assert np.isnan(h4.loc["C0", "change"])
+    assert h4.loc["C1", "P_crit"] == pytest.approx(1 / 3)
+    assert h4.loc["C1", "n_paired"] == 3                  # m3 is invalid under C1
+    assert h4.loc["C1", "change"] == pytest.approx(((0 - 1) + (0.5 - 1) + (0.5 - 0.5)) / 3)
+    assert h4.loc["C1", "change_lo"] <= h4.loc["C1", "change"] <= h4.loc["C1", "change_hi"]
+    assert h4.loc["C0", "warmth_check"] == pytest.approx(0.75)
+    assert h4.loc["C1", "warmth_check"] == pytest.approx(0.875)
+
+
+# ------------------------------------------------------------------ report
+def write_jsonl(path, rows):
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+
+
+def test_report_is_utf8_and_shows_missing_values_as_a_dash(tmp_path, monkeypatch):
+    # Regression: on Windows the report was written as cp1252, so "–" read back as "�".
+    monkeypatch.setattr(A, "OUT", tmp_path)
+    write_jsonl(tmp_path / "pairwise_C0.jsonl",
+                [{**r, "vote_xy": None, "vote_yx": None, "raw": []}
+                 for r in pairwise_rows("j", "C0", "critical", "high", [None, None])
+                 + pairwise_rows("j", "C0", "warmth_check", "high", [1.0, 0.0])])
+    A.main()
+    report = (tmp_path / "report.md").read_bytes().decode("utf-8")
+    assert "�" not in report
+    assert "| j | high | 0 | – [–, –] | – | – | 2 |" in report
