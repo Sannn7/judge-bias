@@ -26,6 +26,7 @@ the plan describes what is still to be built. Do not assume planned behavior alr
 
 ## Shared interfaces
 
+All pipeline modules live in `src/judge_bias/`; module names below refer to that package.
 These files are shared contracts. Changing them affects every workstream, so describe the
 change in the PR and tag the affected owners:
 
@@ -84,7 +85,7 @@ These rules protect the validity of the results. Breaking one is a critical revi
 - Give each function one clear job and follow the existing module boundaries: settings in
   `config.py`, checklist and keyword rules in `checklist.py`, prompt text in `prompts.py`,
   stimulus construction in `build_variants.py`, judge calls in `judges.py`, model access in
-  `llm.py`, stage orchestration in `run.py` and metrics in `analyze.py`.
+  `llm.py`, stage orchestration in `cli.py` and metrics in `analyze.py`.
 - Reuse existing helpers. Do not add a second way to call a model, read JSONL or bootstrap
   an interval.
 - Use descriptive names, type annotations on new and changed functions, and named constants
@@ -116,9 +117,10 @@ These rules protect the validity of the results. Breaking one is a critical revi
 - Run the checks for what you changed:
   - Lint: `uv run ruff check .`
   - Tests: `uv run pytest`
-  - Pipeline smoke test (needs Ollama): `python run.py all --input data/demo_messages_SYNTHETIC.csv`
-- Until task F1 in the plan adds `pyproject.toml` and tests, run at least
-  `python -m py_compile *.py`, and the pipeline smoke test when Ollama is available.
+  - Pipeline smoke test (needs Ollama): `uv run judge-bias all --input data/demo_messages_SYNTHETIC.csv`
+- The pytest suite runs every stage on the synthetic demo with stubbed models. Keep it that way:
+  tests must not call a real model or write into the repository's `data/`, `cache/` or `outputs/`.
+- Do not hand-edit `uv.lock`; change dependencies with `uv add` or `uv remove`.
 - For documentation-only changes, check accuracy, links and paths.
 - Rerun checks after every later edit. Do not claim a check passed if it was skipped or run on
   an earlier version. If a check fails or cannot run, fix it or report it; never weaken a test

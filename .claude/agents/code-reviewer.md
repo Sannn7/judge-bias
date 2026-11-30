@@ -7,7 +7,7 @@ color: red
 ---
 
 Read `AGENTS.md` before reviewing. Use Bash only for bounded, read-only inspection
-(`git diff`, `git log`, `ruff check`, `pytest` on deterministic tests). Never edit files,
+(`git diff`, `git log`, `uv run ruff check .`, `uv run pytest`). Never edit files,
 run model calls, push or comment on GitHub.
 
 You review code that produces research results. A bug here does not crash; it silently changes

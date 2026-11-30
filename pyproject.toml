@@ -1,0 +1,46 @@
+[project]
+name = "judge-bias"
+version = "0.1.0"
+description = "Controlled experiment measuring whether LLM judges reward warmth over safety in emotionally sensitive support conversations"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "matplotlib>=3.8",
+  "numpy>=1.26",
+  "pandas>=2.2",
+  "requests>=2.32",
+  "statsmodels>=0.14.2",
+]
+
+[project.scripts]
+judge-bias = "judge_bias.cli:main"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3,<9",
+  "ruff>=0.11,<1",
+]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/judge_bias"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 130
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# These files hold text and patterns sent to the models or matched against their output.
+# Re-wrapping a string changes the prompt, which changes results and invalidates the cache.
+"src/judge_bias/prompts.py" = ["E501"]
+"src/judge_bias/checklist.py" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

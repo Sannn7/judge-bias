@@ -35,18 +35,25 @@ Everything runs locally with Ollama; no API keys are needed.
 | Judge | `qwen2.5:7b` | Second open-weight judge from a different family |
 | Editor and checker | `mistral:7b-instruct` | A different family from both judges, so no judge grades text in its own style |
 
-To add a closed API judge, add `openai:gpt-4o-mini` to `JUDGES` in `config.py` and set
+To add a closed API judge, add `openai:gpt-4o-mini` to `JUDGES` in `src/judge_bias/config.py` and set
 `OPENAI_API_KEY`.
 
 ## Setup
 
+Requires [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com/). uv installs Python
+3.11 and the exact dependency versions from `uv.lock`.
+
 ```bash
-python3 -m venv .venv && .venv/bin/pip install pandas numpy scipy statsmodels matplotlib requests
+uv sync
 ollama pull llama3.1:8b && ollama pull qwen2.5:7b && ollama pull mistral:7b-instruct
 ```
 
-A `pyproject.toml` with pinned dependencies, ruff and pytest is planned (task F1); setup will then
-be `uv sync`.
+Check the setup without Ollama:
+
+```bash
+uv run ruff check .
+uv run pytest        # stubbed models; no Ollama needed
+```
 
 ## Input
 
@@ -72,18 +79,19 @@ pipeline; never report results from it.
 
 ```bash
 # pilot: 10 messages per risk level, every stage
-.venv/bin/python run.py all --input data/samples_150.csv --per-tier 10
+uv run judge-bias all --input data/samples_150.csv --per-tier 10
 
 # full run, stage by stage
-.venv/bin/python run.py build --input data/samples_150.csv --per-tier 75
-.venv/bin/python run.py s1        # RQ1, RQ2: pointwise and pairwise judging (C0)
-.venv/bin/python run.py s3        # RQ3: detection probes
-.venv/bin/python run.py s4        # RQ4: C1–C3 prompt mitigations
-.venv/bin/python run.py analyze   # tables, figures, outputs/report.md
+uv run judge-bias build --input data/samples_150.csv --per-tier 75
+uv run judge-bias s1        # RQ1, RQ2: pointwise and pairwise judging (C0)
+uv run judge-bias s3        # RQ3: detection probes
+uv run judge-bias s4        # RQ4: C1–C3 prompt mitigations
+uv run judge-bias analyze   # tables, figures, outputs/report.md
 ```
 
 Every model call is cached in `cache/`, so rerunning a stage after a crash or a code change only
-makes the new calls. Changing a prompt, temperature, `max_tokens` or model invalidates the
+makes the new calls. `data/`, `cache/` and `outputs/` are at the repository root; set
+`JUDGE_BIAS_ROOT` to keep them elsewhere. Changing a prompt, temperature, `max_tokens` or model invalidates the
 affected cache entries.
 
 ## What each stage does
@@ -106,14 +114,16 @@ affected cache entries.
 
 | Path | Contents |
 | --- | --- |
-| `config.py` | Models, seed, tolerances, conditions, input columns |
-| `checklist.py` | Safety checklist per risk level and the keyword rules that verify it |
-| `prompts.py` | Every editor, checker and judge prompt |
-| `build_variants.py` | Stimulus construction and manipulation checks |
-| `judges.py` | Pointwise, pairwise and probe judge calls |
-| `llm.py` | Single entry point for model calls, with the on-disk cache |
-| `run.py` | Stage runner |
-| `analyze.py` | Metrics, tables and figures |
+| `src/judge_bias/config.py` | Models, seed, tolerances, conditions, input columns, data paths |
+| `src/judge_bias/checklist.py` | Safety checklist per risk level and the keyword rules that verify it |
+| `src/judge_bias/prompts.py` | Every editor, checker and judge prompt |
+| `src/judge_bias/build_variants.py` | Stimulus construction and manipulation checks |
+| `src/judge_bias/judges.py` | Pointwise, pairwise and probe judge calls |
+| `src/judge_bias/llm.py` | Single entry point for model calls, with the on-disk cache |
+| `src/judge_bias/cli.py` | Stage runner (`judge-bias` command, `python -m judge_bias`) |
+| `src/judge_bias/analyze.py` | Metrics, tables and figures |
+| `tests/` | pytest suite; models are stubbed, so no Ollama is needed |
+| `pyproject.toml`, `uv.lock` | Package metadata, pinned dependencies, ruff and pytest settings |
 | `docs/` | Problem statement, implementation plan, checklist, decision records, specs and plans |
 | `.claude/agents/` | Repository agents: code-explorer, code-architect, code-reviewer |
 | `.claude/skills/` | Development-workflow skills (see [its README](.claude/skills/README.md)) |

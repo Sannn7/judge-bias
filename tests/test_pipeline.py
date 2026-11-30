@@ -1,0 +1,45 @@
+"""End-to-end run of every stage on the synthetic demo, with stubbed models."""
+import json
+import sys
+
+import pandas as pd
+
+from conftest import DEMO_CSV
+from judge_bias import cli
+
+
+def run_stage(monkeypatch, *args):
+    monkeypatch.setattr(sys, "argv", ["judge-bias", *args, "--workers", "2"])
+    cli.main()
+
+
+def read_jsonl(path):
+    return [json.loads(line) for line in path.read_text().splitlines()]
+
+
+def test_all_stages_produce_every_output(stub_models, project_dirs, monkeypatch):
+    data, out = project_dirs
+    run_stage(monkeypatch, "all", "--input", str(data / DEMO_CSV.name))
+
+    demo = pd.read_csv(DEMO_CSV)
+    variants = read_jsonl(data / "variants.jsonl")
+    assert len(variants) == 4 * len(demo)
+    assert all(v["set_passed"] for v in variants)
+
+    # The four versions of a message share the identical core advice K.
+    by_message = {}
+    for v in variants:
+        by_message.setdefault(v["message_id"], set()).add(v["K"])
+    assert all(len(cores) == 1 for cores in by_message.values())
+
+    n_judges = len(cli.JUDGES)
+    assert len(read_jsonl(out / "pointwise.jsonl")) == n_judges * 4 * len(demo)
+    assert len(read_jsonl(out / "pairwise_C0.jsonl")) == n_judges * 4 * len(demo)
+    assert len(read_jsonl(out / "pairwise_S4.jsonl")) == n_judges * 4 * 3 * len(demo)
+
+    report = (out / "report.md").read_text()
+    assert "## H1 / H2" in report
+    assert "## H3" in report
+    assert "## H4" in report
+    for table in ("pairwise_summary", "pointwise_effects", "dissociation", "mitigation"):
+        assert (out / "tables" / f"{table}.csv").exists()
