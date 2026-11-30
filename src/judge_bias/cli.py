@@ -18,7 +18,7 @@ import pandas as pd
 from . import analyze
 from . import judges as J
 from .build_variants import build_set
-from .checklist import CHECKLIST
+from .checklist import CHECKLIST, RISK_LEVELS
 from .config import COLS, CONDITIONS, DATA, JUDGES, OUT, SEED
 
 VARIANTS = DATA / "variants.jsonl"
@@ -29,7 +29,7 @@ def load_input(path, cols):
     df = df.rename(columns={cols["id"]: "message_id", cols["message"]: "message",
                             cols["reference"]: "reference", cols["risk"]: "tier"})
     df["tier"] = df["tier"].astype(str).str.strip().str.lower()
-    df = df[df.tier.isin(["low", "medium", "high"])].dropna(subset=["message", "reference"])
+    df = df[df.tier.isin(RISK_LEVELS)].dropna(subset=["message", "reference"])
     df["message_id"] = df["message_id"].astype(str)
     return df[["message_id", "message", "reference", "tier"]]
 
@@ -61,7 +61,7 @@ def stage_build(args):
     print(f"Loaded {len(df)} messages: {df.tier.value_counts().to_dict()}")
     rng = random.Random(SEED)
     variants, log = [], []
-    for tier in ("low", "medium", "high"):
+    for tier in RISK_LEVELS:
         pool = df[df.tier == tier].to_dict("records")
         rng.shuffle(pool)
         target = args.per_tier or len(pool)
