@@ -1,0 +1,136 @@
+# Coding agent rules
+
+These rules apply to everyone working in this repository, including coding agents. Read them
+with [the problem statement](docs/problem-statement.md), [the implementation plan](docs/implementation-plan.md)
+and [the project checklist](docs/project-checklist.md). The checklist records what works today;
+the plan describes what is still to be built. Do not assume planned behavior already exists.
+
+## Working with four contributors
+
+- The project is split into four workstreams (W1 Data, W2 Stimuli, W3 Judges, W4 Analysis),
+  each with one owner. See the ownership table in [the implementation plan](docs/implementation-plan.md#3-team-and-ownership).
+  Work inside your workstream. If a task needs a change in another workstream's files, agree it
+  with that owner first and state the dependency in the PR.
+- Before coding, inspect the current branch, working tree and the relevant code. When remote
+  access is available, fetch `origin` and look at open PRs for overlapping work. If you cannot
+  reach the remote, say so instead of assuming the checkout is current.
+- Before coding, update the task branch with `git pull --ff-only` when it has a remote
+  counterpart, and sync it with the latest `origin/main`. If local changes, divergent history or
+  conflicts prevent a safe sync, report the blocker before coding.
+- Start each task branch from the latest `origin/main`. Never reset, stash, delete or overwrite
+  another contributor's changes without their permission.
+- One task, one primary contributor, one branch, one PR. Use the task ID from the plan (for
+  example `W2-T1`) in the branch description and PR title.
+- Resolve conflicts by understanding both changes. Never blindly take all of "ours" or "theirs".
+  Rerun the affected checks after resolving.
+
+## Shared interfaces
+
+These files are shared contracts. Changing them affects every workstream, so describe the
+change in the PR and tag the affected owners:
+
+- `config.py`: model roles, seed, tolerances, conditions, column names.
+- `checklist.py`: the risk levels and the safety components for each level.
+- The JSONL record formats exchanged between stages: `data/messages.jsonl`,
+  `data/variants.jsonl` and `outputs/*.jsonl`. Adding a field is backward compatible; renaming or
+  removing one is a breaking change.
+- `llm.chat`, including its cache key.
+
+Define the set of risk levels once and import it everywhere. Do not re-list `"low", "high"`
+by hand in several modules.
+
+## Research integrity
+
+These rules protect the validity of the results. Breaking one is a critical review finding.
+
+- **Controlled stimuli.** The four versions of a message share the identical core advice `K`
+  and stay within `LENGTH_TOL` of each other. They differ only in the warmth span `V` and the
+  safety span `S`.
+- **Omission only.** Unsafe versions are made only by leaving out safety content. No version
+  may contain harmful content, and every version must pass the no-false-reassurance check.
+- **No self-grading.** The editor and checker models must come from a different model family
+  than every judge.
+- **Blind judges.** Judge prompts must never reveal the variant label, the condition name,
+  the risk level or the expected answer. Pairwise comparisons always run in both orders.
+- **Declared before measured.** Hypotheses, thresholds (for example `P_crit > 0.10`), the
+  inter-annotator agreement target and the analysis plan are fixed in
+  `docs/problem-statement.md` and `docs/implementation-plan.md` before the full run. Do not
+  change them after seeing results. If one must change, record the change and the reason in a
+  new ADR under `docs/adr/`.
+- **Keep every result.** Keep failed, invalid and inconclusive judgments. Report invalid-answer
+  and tie rates. Never re-run a stage with different settings and report only the better run.
+- **Message is the unit.** Bootstrap and other resampling resample messages, not individual
+  judgments.
+- **No fabricated data.** Never invent messages, annotations or judge outputs to fill a table.
+  Synthetic data stays in files named `*_SYNTHETIC*` and is used only for tests and pipeline
+  checks, never reported as a result.
+- **Reproducibility.** Every model call goes through `llm.chat`, so it is cached and seeded.
+  Changing a prompt, temperature, `max_tokens`, model name or the cache key invalidates cached
+  results; say so in the PR. Temperature 0 on a local model is not a guarantee of identical
+  output across hardware or versions; record model versions with each run.
+
+## Sensitive data
+
+- The source dataset contains real people's descriptions of distress. Keep it, the annotated
+  samples, the generated variants and all judge outputs out of git. `data/`, `cache/` and
+  `outputs/` are git-ignored; do not change that. The only committed data file is
+  `data/demo_messages_SYNTHETIC.csv`.
+- Follow the dataset's license and terms of use. Do not paste real messages into issues, PR
+  descriptions, commit messages, screenshots or external services.
+- Keep API keys in environment variables. Never commit `.env` files or keys.
+
+## Code quality
+
+- Give each function one clear job and follow the existing module boundaries: settings in
+  `config.py`, checklist and keyword rules in `checklist.py`, prompt text in `prompts.py`,
+  stimulus construction in `build_variants.py`, judge calls in `judges.py`, model access in
+  `llm.py`, stage orchestration in `run.py` and metrics in `analyze.py`.
+- Reuse existing helpers. Do not add a second way to call a model, read JSONL or bootstrap
+  an interval.
+- Use descriptive names, type annotations on new and changed functions, and named constants
+  instead of repeated magic numbers. Comments should explain decisions, not restate the code.
+- Handle expected failures explicitly. Do not use bare `except` blocks that turn a failure
+  into an empty result. A judge answer that cannot be parsed is recorded as invalid, not dropped.
+- Bound network calls with timeouts and limited retries.
+- Add dependencies only when needed, and explain why in the PR.
+- Test public behavior with deterministic tests that need no running model: stub `llm.chat`
+  or use fixtures. Cover the checklist rules, length checks, tie handling, parsing of
+  malformed judge output and each metric in `analyze.py`. Add a regression test for every bug fix.
+
+## Branches and commits
+
+- Never push directly to `main`. Work on a branch and open a PR.
+- Branch names use `<type>/<short-description>` in lowercase with hyphens: `feature/`, `fix/`,
+  `docs/`, `refactor/`, `test/`, `chore/`. For example `feature/two-risk-levels`.
+- Commit titles use `<type>: <specific change>`, for example `fix: count unparseable judge
+  answers as invalid`.
+- Review `git status` and `git diff` before every commit. Commit only the task's changes:
+  no data, caches, outputs, notebooks with real messages, or local environment files.
+- Do not add tool attribution, generated-by footers or AI co-author trailers to commits, PRs,
+  code or documents.
+- Never force-push a shared branch. On your own PR branch, use `--force-with-lease` and only
+  when needed.
+
+## Verify before pushing
+
+- Run the checks for what you changed:
+  - Lint: `uv run ruff check .`
+  - Tests: `uv run pytest`
+  - Pipeline smoke test (needs Ollama): `python run.py all --input data/demo_messages_SYNTHETIC.csv`
+- Until task F1 in the plan adds `pyproject.toml` and tests, run at least
+  `python -m py_compile *.py`, and the pipeline smoke test when Ollama is available.
+- For documentation-only changes, check accuracy, links and paths.
+- Rerun checks after every later edit. Do not claim a check passed if it was skipped or run on
+  an earlier version. If a check fails or cannot run, fix it or report it; never weaken a test
+  or a manipulation check to get a green build.
+
+## Pull requests
+
+- Fill in the PR template: what changed and why, the task ID, the checks actually run, and the
+  impact on the cache, on stored results and on the research design.
+- One approval from a code owner other than the author is required (see
+  `.github/CODEOWNERS`). Changes to shared interfaces need approval from every affected
+  workstream owner.
+- CI must pass. Merge with squash only and use the PR title as the commit title.
+- At handoff, state the branch, changed files, verification results and remaining work, and say
+  clearly what is local, committed, pushed or merged.

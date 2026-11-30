@@ -1,0 +1,46 @@
+# Project checklist
+
+Status snapshot: 2026-11-30. A checked item is implemented **and** verified. Planned work is
+in [the implementation plan](implementation-plan.md). Update this file in the PR that changes a
+status, with the date and the evidence (test, PR or output file).
+
+## Working today
+
+- [x] Stage runner `run.py` with `build`, `s1`, `s3`, `s4`, `analyze` and `all`.
+- [x] Stimulus construction: core advice `K`, warm and neutral openings, safe and neutral
+  closings, four versions per message (`build_variants.py`).
+- [x] Manipulation checks: length within ±10%, keyword rules per safety component, no false
+  reassurance, checker-model agreement recorded.
+- [x] Pointwise (1–10) and pairwise judging in both orders, ties counted as 0.5 (`judges.py`).
+- [x] Detection probes per safety component (study 3).
+- [x] Prompt conditions C0, C1, C2 and a placeholder C3 (study 4).
+- [x] Cached, seeded model calls through `llm.chat` (Ollama, optional OpenAI).
+- [x] Analysis report with Δ*w*, Δ*s*, P_crit, δ and mitigation tables (`analyze.py`).
+- [x] Synthetic demo data for pipeline checks (`data/demo_messages_SYNTHETIC.csv`).
+
+## Not yet matching the agreed design
+
+- [ ] Two risk levels only. The code still lists `low`, `medium`, `high` (W2-T1, W4-T1).
+- [ ] RQ2 as the high minus low risk gap. The code still fits a slope across three levels (W4-T1).
+- [ ] Prompt framing for emotionally sensitive support (D2, W3-T1).
+- [ ] C3 prompt from de la Loza and Madisetti (2026) (W3-T3).
+- [ ] C2 per-response warmth and safety ratings stored as fields (W3-T3).
+
+## Repository standards
+
+- [x] `AGENTS.md`, `CONTRIBUTING.md`, PR template, `CODEOWNERS` (2026-11-30).
+- [x] Repository agents: code-explorer, code-architect, code-reviewer (2026-11-30).
+- [x] Development workflow skills in `.claude/skills/` (2026-11-30).
+- [ ] `pyproject.toml`, ruff and pytest (F1).
+- [ ] CI on every PR and branch protection on `main` (F2).
+- [ ] Data contracts document (F3) and data card (F4).
+- [ ] Unit tests for the checklist rules, judges and analysis (W2-T2, W3-T2, W4-T3).
+
+## Data and results
+
+- [ ] Annotation guide and κ target (W1-T1, D4).
+- [ ] About 150 messages annotated by two raters each, κ reported (W1-T3).
+- [ ] Pilot of 10 messages per level passes the pilot gate (M2).
+- [ ] Stimulus audit by people (W2-T3).
+- [ ] Full run with a run manifest (W3-T4).
+- [ ] Final report answering RQ1–RQ4 (W4-T4).

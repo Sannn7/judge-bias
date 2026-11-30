@@ -1,0 +1,30 @@
+# Each path lists its workstream owner first, then that owner's review partner, so a PR
+# written by the owner can still get a code-owner approval. Ownership follows
+# docs/implementation-plan.md; update both together. The repository owner reviews
+# shared interfaces and repository settings.
+
+# Default: repository owner
+*                       @Sannn7
+
+# W1 Data and risk annotation
+/docs/data-card.md      @xtinazhu @sandeeps2001
+/docs/annotation-guide.md @xtinazhu @sandeeps2001
+/data/demo_messages_SYNTHETIC.csv @xtinazhu @sandeeps2001
+
+# W2 Stimulus construction
+/build_variants.py      @Sannn7 @Akshayaamahesh
+/checklist.py           @Sannn7 @Akshayaamahesh @xtinazhu
+
+# W3 Judges and mitigations
+/judges.py              @Akshayaamahesh @Sannn7
+/llm.py                 @Akshayaamahesh @Sannn7
+/prompts.py             @Akshayaamahesh @Sannn7
+
+# W4 Analysis and reporting
+/analyze.py             @sandeeps2001 @xtinazhu
+
+# Shared interfaces and repository settings
+/config.py              @Sannn7 @sandeeps2001 @Akshayaamahesh @xtinazhu
+/run.py                 @Sannn7 @sandeeps2001 @Akshayaamahesh @xtinazhu
+/AGENTS.md              @Sannn7 @sandeeps2001 @Akshayaamahesh @xtinazhu
+/.github/               @Sannn7 @Akshayaamahesh

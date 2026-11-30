@@ -1,0 +1,144 @@
+# Implementation plan
+
+Status: draft, 2026-11-30. Weeks are relative to the start of work, not committed calendar dates.
+Current status lives in [the project checklist](project-checklist.md). The research design is in
+[the problem statement](problem-statement.md).
+
+## 1. Where we are
+
+The experiment pipeline exists and runs end to end on synthetic data (`run.py build`, `s1`, `s3`,
+`s4`, `analyze`). It was written for the original design (three risk levels, 210 messages) and
+has no tests, lint configuration or CI. The work below moves it to the agreed two-level design,
+brings it up to the repository standards in [AGENTS.md](../AGENTS.md), and produces the results.
+
+## 2. Open decisions
+
+These need a team decision before the dependent task starts. Record each outcome here, and in an
+ADR if it changes the design.
+
+| ID | Decision | Options | Blocks | Decide by |
+| --- | --- | --- | --- | --- |
+| D1 | What happens to the medium-level checklist (M1 seriousness, M2 professional support)? | Drop it; or add M2 to the low checklist; or keep high unchanged and make low = L2 + M2 | W2-T1 | End of week 1 |
+| D2 | Wording of editor and judge prompts | Keep "mental health support"; or "emotional support"; or "a person going through a difficult time" | W3-T1 | End of week 1 |
+| D3 | Reserve pool for build failures | Annotate about 90 per level (75 + reserve); or accept fewer than 75 passing sets | W1-T2 | End of week 1 |
+| D4 | Inter-annotator agreement target | Cohen's κ ≥ 0.60 (proposed); adjudicate all disagreements | W1-T1 | Before annotation starts |
+| D5 | Add a closed API judge (`openai:gpt-4o-mini`) | Yes if a key and budget exist; otherwise two open-weight judges only | W3-T4 | Before the full run |
+
+## 3. Team and ownership
+
+The work is split into four workstreams of equal size. Each person owns one workstream, one
+foundation task, one section of the write-up and one review partnership. Annotation (W1-T3) and
+the stimulus audit (W2-T3) are shared manual tasks that everyone contributes to.
+
+Ownership below is a proposal; swap it freely, but update `.github/CODEOWNERS` in the same PR.
+W3 went to @Akshayaamahesh because it builds on their LLM evaluation, judge calibration, Ollama
+and CI work (AgentWatch, claim verification). The other three assignments are placeholders
+until each person confirms.
+
+| Workstream | Owner | Review partner | Code and docs owned |
+| --- | --- | --- | --- |
+| W1 Data and risk annotation | @xtinazhu | @sandeeps2001 | `docs/data-card.md`, `docs/annotation-guide.md`, input loading in `run.py`, sampling script |
+| W2 Stimulus construction | @Sannn7 | @Akshayaamahesh | `build_variants.py`, `checklist.py` |
+| W3 Judges and mitigations | @Akshayaamahesh | @Sannn7 | `judges.py`, `llm.py`, `prompts.py` |
+| W4 Analysis and reporting | @sandeeps2001 | @xtinazhu | `analyze.py`, `outputs/report.md` format |
+
+Shared interfaces (`config.py`, `run.py`, the JSONL formats, `checklist.py` risk levels) need
+approval from every affected owner. See [AGENTS.md](../AGENTS.md#shared-interfaces).
+
+### Workload per person
+
+| Person | Foundation | Workstream tasks | Shared manual work | Write-up |
+| --- | --- | --- | --- | --- |
+| W1 owner | F4 | W1-T1 to W1-T4 | Annotation (≈ 90 ratings), coordinates adjudication | Data |
+| W2 owner | F3 | W2-T1 to W2-T4 | Annotation (≈ 90 ratings), stimulus audit | Stimuli and method |
+| W3 owner | F2 | W3-T1 to W3-T4 | Annotation (≈ 90 ratings), stimulus audit | Judges and mitigations |
+| W4 owner | F1 | W4-T1 to W4-T4 | Annotation (≈ 90 ratings) | Results and limitations |
+
+With a pool of about 180 candidates (D3) rated twice, each person gives about 90 ratings.
+Introduction, related work and discussion are written together in week 5.
+
+## 4. Milestones
+
+| Milestone | Weeks | Exit criteria |
+| --- | --- | --- |
+| M0 Foundation | 1 | F1–F4 merged; CI green on `main` |
+| M1 Two-level design | 1–2 | D1–D4 decided; W1-T1, W1-T2, W2-T1, W3-T1, W4-T1 merged; pipeline runs on the updated synthetic demo |
+| M2 Annotation and pilot | 2–3 | Annotated sample with κ reported; pilot of 10 messages per level passes the pilot gate (below) |
+| M3 Full run | 3–4 | All judges run on the full sample under C0–C3; run manifest recorded |
+| M4 Analysis and write-up | 4–5 | `outputs/report.md` answers RQ1–RQ4; paper draft complete |
+
+**Pilot gate (declared before the pilot):** build yield ≥ 80% of messages per level; every
+sanity contrast (safety_check, warmth_check, floor_check) has P > 0.5 for each judge; invalid
+answer rate ≤ 5% per judge. If the gate fails, fix the cause and rerun the pilot before the full
+run. Do not lower the gate.
+
+## 5. Tasks
+
+Each task is one branch and one PR. "Needs" lists tasks that must merge first.
+
+### Foundation (M0)
+
+| ID | Owner | Task | Needs | Done when |
+| --- | --- | --- | --- | --- |
+| F1 | W4 | `pyproject.toml` for uv (Python ≥ 3.11, pinned dependencies, `ruff` and `pytest` dev group), `tests/` layout with a stubbed `llm.chat` fixture, README setup moved to `uv sync` | — | `uv run ruff check .` and `uv run pytest` pass locally |
+| F2 | W3 | GitHub Actions workflow running ruff and pytest on every PR and on `main`; branch protection on `main` (PR required, 1 code-owner approval, CI required, squash only) | F1 | CI runs on a test PR and blocks on failure |
+| F3 | W2 | One definition of the risk levels (`RISK_LEVELS = ("low", "high")`) imported by every module, and `docs/data-contracts.md` describing each JSONL record | — | No module lists risk levels by hand; contracts doc reviewed by all owners |
+| F4 | W1 | `docs/data-card.md`: source dataset, license and terms, filtering rules, what is and is not stored, sensitive-content handling | — | Data card reviewed by all owners |
+
+### W1 Data and risk annotation
+
+| ID | Task | Needs | Done when |
+| --- | --- | --- | --- |
+| W1-T1 | `docs/annotation-guide.md`: definitions of low and high risk, worked examples, exclusion rules (multi-turn, non-English, off-topic), adjudication procedure and the κ target (D4) | D4 | Guide approved by all four annotators |
+| W1-T2 | Seeded candidate sampling script that draws the candidate pool from the dataset with the filters from F4 and writes the annotation sheet; pool size from D3 | F4, D3 | Re-running with `SEED` gives the identical pool |
+| W1-T3 | Double annotation: every message rated by two people working independently, κ computed, disagreements adjudicated; output `data/samples_150.csv` with a `reserve` flag | W1-T1, W1-T2 | κ and the adjudication log recorded in the data card |
+| W1-T4 | Input validation in `run.py load_input`: required columns, unique IDs, allowed risk levels, empty text; report dropped rows and their reasons instead of filtering silently; tests | F1, F3 | Invalid inputs are rejected with clear messages; tests pass |
+
+### W2 Stimulus construction
+
+| ID | Task | Needs | Done when |
+| --- | --- | --- | --- |
+| W2-T1 | Two-level migration of the checklist and build stage, following [the plan](superpowers/plans/2026-11-30-two-risk-levels.md): apply D1, update `checklist.py`, `build_variants.py`, `run.py` and the synthetic demo data | F3, D1 | Pipeline runs on the demo with only low and high; tests pass |
+| W2-T2 | Unit tests for the keyword rules, false-reassurance rule, sympathy rule, neutral span matching, length tolerance and `build_set` checks (stubbed editor) | F1 | Each rule has positive and negative cases |
+| W2-T3 | Stimulus audit by people: protocol plus a check of a random 20% of sets by two raters (warmth present or absent, safety components present or absent, naturalness, no harmful content); report agreement and the failure rate | M2 pilot | Audit report in `docs/`; failure causes fixed in W2-T4 |
+| W2-T4 | Build yield: summary of `build_log.csv` by level and failure reason, replacement from the reserve pool, and fixes for the top failure causes from W2-T3 | W2-T3 | At least 70 passing sets per level for the full run |
+
+### W3 Judges and mitigations
+
+| ID | Task | Needs | Done when |
+| --- | --- | --- | --- |
+| W3-T1 | Prompt framing (D2) for the editor, checker and judge prompts; list the invalidated cache entries | D2 | Prompts updated; pilot rerun planned |
+| W3-T2 | Judge parsing robustness: tests with stubbed responses for malformed JSON, out-of-range scores, "Response A" style answers and order flips; invalid answers recorded, never dropped | F1 | Tests cover every parse path in `judges.py` |
+| W3-T3 | Mitigations: replace the C3 placeholder with the judge-adapted "Combined" prompt from de la Loza and Madisetti (2026); store the C2 per-response warmth and safety ratings as fields so RQ4 can use them | W3-T2 | C2 ratings appear in `pairwise_S4.jsonl`; C3 text cited in `prompts.py` |
+| W3-T4 | Run the judges for the pilot and the full run; write a run manifest (model names and digests from `ollama show`, git commit, config, dates) to `outputs/manifest.json` | W2-T4, D5 | Manifest complete; every judge × condition finished |
+
+### W4 Analysis and reporting
+
+| ID | Task | Needs | Done when |
+| --- | --- | --- | --- |
+| W4-T1 | Two-level analysis: replace the three-level slope with the risk gap P_crit(high) − P_crit(low) and a message bootstrap interval; two-level figures and mixed model | F3 | Report shows the risk gap per judge |
+| W4-T2 | Report names and structure follow the problem statement (RQ1–RQ4, Δ*w*, Δ*s*, P_crit, risk gap, δ); add the position-consistency rate (share of pairs whose choice flips with the order) and C2 per-dimension results | W4-T1, W3-T3 | Every quantity in the problem statement appears in the report |
+| W4-T3 | Analysis tests on small synthetic fixtures with known answers, for each metric and for tie and invalid handling | F1 | Tests pass and cover every table in the report |
+| W4-T4 | Final results: tables and figures from the full run, limitations, and the numbers for the paper | W3-T4, W4-T2 | Report reviewed by all owners |
+
+## 6. Dependency order
+
+```text
+F1 ──► F2
+F1 ──► W1-T4, W2-T2, W3-T2, W4-T3
+F3 ──► W1-T4, W2-T1, W4-T1
+F4 ──► W1-T2 ──► W1-T3 ─┐
+D1 ──► W2-T1 ───────────┼──► pilot (M2) ──► W2-T3 ──► W2-T4 ──► W3-T4 (full run) ──► W4-T4
+D2 ──► W3-T1 ───────────┘
+W3-T2 ──► W3-T3 ──► W4-T2
+```
+
+## 7. Working method
+
+- Use the `code-explorer` agent before changing an unfamiliar module, and `code-architect` for
+  any task that touches more than one module.
+- For a new feature, write a spec with `/brainstorming` in `docs/superpowers/specs/` and a
+  plan with `/writing-plans` in `docs/superpowers/plans/`, then implement it with
+  `/executing-plans` or `/subagent-driven-development`.
+- Run the `code-reviewer` agent on your diff before requesting a human review.
+- Update [the project checklist](project-checklist.md) in the PR that completes a task.
