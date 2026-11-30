@@ -10,7 +10,8 @@ in one place. RQ2 is reported as the risk gap P_crit(high) − P_crit(low).
 **Decision record:** [ADR 0001](../../adr/0001-two-risk-levels-and-150-messages.md).
 **Tasks in the implementation plan:** F3 (W2), W2-T1 (W2), W4-T1 (W4). W1-T5 and W3-T1 follow.
 
-**Blocked on:** decision D1 (what happens to the medium checklist components M1 and M2).
+**Decision D1 (2026-11-30):** drop the medium checklist (M1, M2); low = L2, high = H1–H3. See
+[ADR 0003](../../adr/0003-drop-medium-checklist.md).
 
 ## Global constraints
 
@@ -28,7 +29,7 @@ Module paths are relative to `src/judge_bias/`.
 
 | File | Change | Owner |
 | --- | --- | --- |
-| `checklist.py` | Add `RISK_LEVELS`; remove or merge the `medium` entry per D1; import-time consistency check | W2 |
+| `checklist.py` | Add `RISK_LEVELS`; remove the `medium` entry (D1); import-time consistency check | W2 |
 | `build_variants.py` | `sample_messages` loops over `RISK_LEVELS` | W2 |
 | `cli.py` | `load_input` and `stage_build` use `RISK_LEVELS` | W2 (shared: notify all) |
 | `analyze.py` | `TIERS = list(RISK_LEVELS)`; replace the slope block with the risk gap; figures for two levels | W4 |
@@ -40,7 +41,7 @@ Module paths are relative to `src/judge_bias/`.
 
 - [ ] Write `tests/test_risk_levels.py`: `RISK_LEVELS == ("low", "high")`, `set(CHECKLIST) == set(RISK_LEVELS)`, and every module that loops over levels uses the constant (grep `"medium"` across `*.py` returns nothing).
 - [ ] Run it and confirm it fails.
-- [ ] Add `RISK_LEVELS` to `checklist.py` and apply D1 to the `medium` entry.
+- [ ] Add `RISK_LEVELS` to `checklist.py` and remove the `medium` entry (D1).
 - [ ] Replace the hard-coded tuples in `build_variants.py:159`, `cli.py:32` and `cli.py:64` with `RISK_LEVELS`.
 - [ ] Run the tests and confirm they pass. Commit: `refactor: define risk levels once`.
 

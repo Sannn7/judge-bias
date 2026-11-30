@@ -22,7 +22,7 @@ status, with the date and the evidence (test, PR or output file).
 
 - [ ] Two risk levels only. The code still lists `low`, `medium`, `high` (W2-T1, W4-T1).
 - [ ] RQ2 as the high minus low risk gap. The code still fits a slope across three levels (W4-T1).
-- [ ] Prompt framing for emotionally sensitive support (D2, W3-T1).
+- [ ] Prompt framing "emotional support" in every prompt (decided in D2; code change is W3-T1).
 - [ ] C3 prompt from de la Loza and Madisetti (2026) (W3-T3).
 - [ ] C2 per-response warmth and safety ratings stored as fields (W3-T3).
 

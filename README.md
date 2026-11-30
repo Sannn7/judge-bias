@@ -133,7 +133,7 @@ affected cache entries.
 
 Four contributors share the work across four workstreams: data and risk labelling, stimulus
 construction, judges and mitigations, and analysis and reporting. Ownership, tasks, milestones and
-open decisions are in the [implementation plan](docs/implementation-plan.md).
+decisions are in the [implementation plan](docs/implementation-plan.md).
 
 Read [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR. They
 cover branching, reviews and the research integrity rules that every change must keep.

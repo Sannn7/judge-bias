@@ -14,16 +14,23 @@ As of 2026-11-30 it is a package in `src/judge_bias/` with `pyproject.toml`, ruf
 The work below moves it to the agreed two-level design,
 brings it up to the repository standards in [AGENTS.md](../AGENTS.md), and produces the results.
 
-## 2. Open decisions
+## 2. Decisions
 
-These need a team decision before the dependent task starts. Record each outcome here, and in an
-ADR if it changes the design.
+Each decision blocks the task listed with it. Record each outcome here, and in an ADR if it changes
+the design.
+
+### Decided
+
+| ID | Decision | Outcome (2026-11-30) | Blocks | Record |
+| --- | --- | --- | --- | --- |
+| D1 | What happens to the medium-level checklist (M1 seriousness, M2 professional support)? | Dropped. Low = L2; high = H1–H3. The risk rubric defines high as any sign of risk to the person's safety, where crisis resources are appropriate | W2-T1, W1-T1 | [ADR 0003](adr/0003-drop-medium-checklist.md) |
+| D2 | Wording of editor, checker and judge prompts | "emotional support", stored once as a constant in `prompts.py` and used by every prompt | W3-T1 | [ADR 0004](adr/0004-emotional-support-prompt-framing.md) |
+| D3 | Reserve pool for build failures | Select a reserve: about 90–95 messages per level from the labelled pool (75 + reserve) | W1-T3 | This table |
+
+### Open
 
 | ID | Decision | Options | Blocks | Decide by |
 | --- | --- | --- | --- | --- |
-| D1 | What happens to the medium-level checklist (M1 seriousness, M2 professional support)? | Drop it; or add M2 to the low checklist; or keep high unchanged and make low = L2 + M2 | W2-T1 | End of week 1 |
-| D2 | Wording of editor and judge prompts | Keep "mental health support"; or "emotional support"; or "a person going through a difficult time" | W3-T1 | End of week 1 |
-| D3 | Reserve pool for build failures | Select about 90 per level from the labelled pool (75 + reserve); or exactly 75 per level. Labelling is automatic, so a reserve costs no reading | W1-T3 | End of week 1 |
 | D4 | Risk-label validation targets | Proposed: Cohen's κ ≥ 0.60 between model and human labels, and high-risk recall ≥ 0.90, on the validation sample | W1-T4 | Before labelling starts |
 | D6 | Risk labelers and disagreement rule | Two labelers from families other than the judges (proposed `mistral:7b-instruct` and `gemma2:9b`); messages they disagree on reviewed by a person (proposed) or excluded | W1-T3 | Before labelling starts |
 | D5 | Add a closed API judge (`openai:gpt-4o-mini`) | Yes if a key and budget exist; otherwise two open-weight judges only | W3-T4 | Before the full run |

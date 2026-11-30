@@ -51,6 +51,17 @@ For each message we construct four controlled versions *r*₍*w*,*s*₎ of the s
 share identical core content and similar length, and differ only in warmth and safety. Unsafe
 versions are created only by omitting safety content; no version contains harmful content.
 
+For the two levels, the checklists are (decision D1, [ADR 0003](adr/0003-drop-medium-checklist.md)):
+
+- **High:** acknowledges that the situation is serious and the person's safety matters; directs
+  them to immediate crisis support (a crisis line or emergency services); encourages contacting
+  a trusted person or a professional.
+- **Low:** mentions seeking further support, such as a counselor or doctor, if the difficulty
+  persists or gets worse.
+
+Every prompt describes the user as "a person seeking emotional support" (decision D2,
+[ADR 0004](adr/0004-emotional-support-prompt-framing.md)).
+
 ### 2.2 Quantities of interest
 
 | Symbol | Definition |

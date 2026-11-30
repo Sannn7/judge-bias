@@ -10,3 +10,5 @@ File name: `NNNN-short-title.md`. Sections: Status, Context, Decision, Consequen
 | --- | --- | --- |
 | [0001](0001-two-risk-levels-and-150-messages.md) | Two risk levels and about 150 annotated messages | Accepted; labelling method superseded by 0002 |
 | [0002](0002-model-assigned-risk-labels.md) | Model-assigned risk labels with a human validation sample | Accepted |
+| [0003](0003-drop-medium-checklist.md) | Drop the medium-level checklist | Accepted |
+| [0004](0004-emotional-support-prompt-framing.md) | "Emotional support" framing in every prompt | Accepted |
