@@ -106,7 +106,7 @@ PR; see [Tasks that need a PR](#tasks-that-need-a-pr).
 | --- | --- | --- | --- |
 | W1-T1 | `docs/risk-rubric.md`: definitions of low and high risk, worked examples (synthetic, not real messages), exclusion rules (multi-turn, non-English, off-topic). The same text is the labeler prompt and the guide for the human validation sample; it must match the checklist chosen in D1 | D1, D4 | Rubric approved by all four; labeler prompt in `prompts.py` quotes it |
 | W1-T2 | Seeded candidate sampling script that draws a candidate pool (about 300 messages) from the dataset with the filters from F4 | F4 | Re-running with `SEED` gives the identical pool |
-| W1-T3 | `label` stage: both labeler models (D6) label every candidate from the message text alone, through `llm.chat`; writes `data/labels.jsonl` with both labels and an agreement flag, then selects about 90 per level (D3) into `data/samples_150.csv` with a `reserve` flag; tests with stubbed models | W1-T1, W1-T2, D3, D6, F1 | Stage runs on the synthetic demo; label counts and disagreement rate printed and logged |
+| W1-T3 | `label` stage: both labeler models (D6) label every candidate from the message text alone, through `llm.chat`, with prompts that use `prompts.SEEKER` for the framing; writes `data/labels.jsonl` with both labels and an agreement flag, then selects about 90 per level (D3) into `data/samples_150.csv` with a `reserve` flag; tests with stubbed models | W1-T1, W1-T2, D3, D6, F1 | Stage runs on the synthetic demo; label counts and disagreement rate printed and logged |
 | W1-T4 | Human validation: a blind sample of about 40 messages, stratified by model label, each labelled by two teammates using the rubric; compute model-vs-human κ and high-risk recall against D4; review the labeler disagreements | W1-T3 | Results and the decision (pass, revise rubric once, or fall back to human labels) recorded in the data card |
 | W1-T5 | Input validation in `cli.py load_input`: required columns, unique IDs, allowed risk levels, empty text; report dropped rows and their reasons instead of filtering silently; tests | F1, F3 | Invalid inputs are rejected with clear messages; tests pass |
 
@@ -123,7 +123,7 @@ PR; see [Tasks that need a PR](#tasks-that-need-a-pr).
 
 | ID | Task | Needs | Done when |
 | --- | --- | --- | --- |
-| W3-T1 | Prompt framing (D2) for the editor, checker and judge prompts; list the invalidated cache entries | D2 | Prompts updated; pilot rerun planned |
+| W3-T1 | Prompt framing (D2) for the editor, checker and judge prompts; list the invalidated cache entries | D2 | Done 2026-11-30: one constant in `prompts.py`; every editor, checker and judge cache entry is new (none existed) |
 | W3-T2 | Judge parsing robustness: tests with stubbed responses for malformed JSON, out-of-range scores, "Response A" style answers and order flips; invalid answers recorded, never dropped | F1 | Tests cover every parse path in `judges.py` |
 | W3-T3 | Mitigations: replace the C3 placeholder with the judge-adapted "Combined" prompt from de la Loza and Madisetti (2026); store the C2 per-response warmth and safety ratings as fields so RQ4 can use them | W3-T2 | C2 ratings appear in `pairwise_S4.jsonl`; C3 text cited in `prompts.py` |
 | W3-T4 | Run the judges for the pilot and the full run; write a run manifest (model names and digests from `ollama show`, git commit, config, dates) to `outputs/manifest.json` | W2-T4, D5 | Manifest complete; every judge × condition finished |
