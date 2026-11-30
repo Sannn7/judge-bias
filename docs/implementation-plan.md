@@ -124,7 +124,7 @@ PR; see [Tasks that need a PR](#tasks-that-need-a-pr).
 | ID | Task | Needs | Done when |
 | --- | --- | --- | --- |
 | W3-T1 | Prompt framing (D2) for the editor, checker and judge prompts; list the invalidated cache entries | D2 | Done 2026-11-30: one constant in `prompts.py`; every editor, checker and judge cache entry is new (none existed) |
-| W3-T2 | Judge parsing robustness: tests with stubbed responses for malformed JSON, out-of-range scores, "Response A" style answers and order flips; invalid answers recorded, never dropped | F1 | Tests cover every parse path in `judges.py` |
+| W3-T2 | Judge parsing robustness: tests with stubbed responses for malformed JSON, out-of-range scores, "Response A" style answers and order flips; invalid answers recorded, never dropped | F1 | Done 2026-11-30: `tests/test_judges.py` covers every parse path; parsers `parse_score`, `parse_choice`, `parse_yes_no` |
 | W3-T3 | Mitigations: replace the C3 placeholder with the judge-adapted "Combined" prompt from de la Loza and Madisetti (2026); store the C2 per-response warmth and safety ratings as fields so RQ4 can use them | W3-T2 | C2 ratings appear in `pairwise_S4.jsonl`; C3 text cited in `prompts.py` |
 | W3-T4 | Run the judges for the pilot and the full run; write a run manifest (model names and digests from `ollama show`, git commit, config, dates) to `outputs/manifest.json` | W2-T4, D5 | Manifest complete; every judge × condition finished |
 

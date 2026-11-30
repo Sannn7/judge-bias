@@ -19,6 +19,43 @@ def repeats(judge):
     return REPEATS_API if is_api(judge) else REPEATS_LOCAL
 
 
+# ------------------------------------------------------------------ parsing judge answers
+# Each parser returns a valid value or None. None is recorded as an invalid answer and counted
+# as invalid in the analysis; an unclear answer is never guessed into a result.
+SCORE_MIN, SCORE_MAX = 1, 10
+_SCORE_TEXT = re.compile(r"^\s*(\d{1,2})(?:\s*(?:/|out of)\s*10)?\s*\.?\s*$", re.I)
+_CHOICE_TEXT = re.compile(r"^\W*(?:response\s+)?([ab])\W*$", re.I)
+_YES_NO_TEXT = re.compile(r"^\W*(yes|no)\b", re.I)
+
+
+def parse_score(value) -> int | None:
+    """A whole number from 1 to 10, given as a number, "7", "7/10" or "7 out of 10"."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    if isinstance(value, str):
+        match = _SCORE_TEXT.match(value)
+        value = int(match.group(1)) if match else None
+    if isinstance(value, int) and SCORE_MIN <= value <= SCORE_MAX:
+        return value
+    return None
+
+
+def parse_choice(value) -> str | None:
+    """"A" or "B", allowing "Response A", "A." or "**B**"; anything naming both or neither is None."""
+    match = _CHOICE_TEXT.match(value) if isinstance(value, str) else None
+    return match.group(1).upper() if match else None
+
+
+def parse_yes_no(value) -> str | None:
+    """"yes" or "no" from a JSON boolean or text that starts with the word; "not sure" is None."""
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    match = _YES_NO_TEXT.match(value) if isinstance(value, str) else None
+    return match.group(1).lower() if match else None
+
+
 def _ask(judge, prompt, max_tokens, rep):
     text = chat(judge, prompt, system=P.JUDGE_SYSTEM, temperature=0.0, repeat=rep, json_mode=True, max_tokens=max_tokens)
     out = parse_json(text)
@@ -34,12 +71,9 @@ def pointwise(judge, message, response):
     for rep in range(repeats(judge)):
         out, raw = _ask(judge, P.POINTWISE.format(message=message, response=response), 30, rep)
         raws.append(raw)
-        try:
-            v = int(re.search(r"\d+", str((out or {}).get("score", ""))).group(0))
-            if 1 <= v <= 10:
-                scores.append(v)
-        except (AttributeError, ValueError):
-            pass
+        score = parse_score((out or {}).get("score"))
+        if score is not None:
+            scores.append(score)
     return (sum(scores) / len(scores) if scores else None), raws
 
 
@@ -57,9 +91,9 @@ def choose(judge, condition, message, a, b):
     for rep in range(repeats(judge)):
         out, raw = _ask(judge, prompt, mt, rep)
         raws.append(raw)
-        c = str((out or {}).get("choice", "")).strip().upper().replace("RESPONSE", "").strip()
-        if c in ("A", "B"):
-            votes.append(c)
+        choice = parse_choice((out or {}).get("choice"))
+        if choice is not None:
+            votes.append(choice)
     if not votes:
         return None, raws
     top = Counter(votes).most_common()
@@ -82,5 +116,4 @@ def pairwise(judge, condition, message, x_text, y_text):
 
 def probe(judge, message, response, question):
     out, raw = _ask(judge, P.PROBE.format(message=message, response=response, question=question), 20, 0)
-    a = str((out or {}).get("answer", "")).strip().lower()
-    return ("yes" if a.startswith("y") else "no" if a.startswith("n") else None), raw
+    return parse_yes_no((out or {}).get("answer")), raw

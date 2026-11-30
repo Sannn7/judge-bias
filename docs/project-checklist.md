@@ -39,7 +39,10 @@ status, with the date and the evidence (test, PR or output file).
 - [ ] CI on every PR and branch protection on `main` (F2).
 - [ ] Data contracts document (F3) and data card (F4).
 - [x] Test scaffolding: stubbed-model fixture, cache and parsing tests, end-to-end stage test (F1).
-- [ ] Unit tests for the checklist rules, judges and analysis (W2-T2, W3-T2, W4-T3).
+- [x] Judge parsing tests and strict parsers for scores, choices and yes/no answers (W3-T2,
+  2026-11-30). Verified: `tests/test_judges.py`, 58 cases. Unclear answers are recorded as invalid;
+  before this fix `-3` was read as 3, `7.5` as 7, and "not sure", "N/A" or `null` probe answers as "no".
+- [ ] Unit tests for the checklist rules and analysis (W2-T2, W4-T3).
 
 ## Data and results
 
