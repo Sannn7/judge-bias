@@ -108,8 +108,9 @@ Declared decision rules, carried over from the original analysis plan in `analyz
 - **Declared label targets:** set in decision D4 of the implementation plan before labelling
   starts.
 - **Stimuli:** four controlled response versions per message (about 600 responses in total).
-- **Judges:** small open-weight LLMs, evaluated pointwise (1–10 scores) and pairwise (both
-  presentation orders).
+- **Judges:** two small open-weight LLMs, `llama3.1:8b` and `qwen2.5:7b`, run locally; no paid
+  API judge (decision D5). Evaluated pointwise (1–10 scores) and pairwise (both presentation
+  orders).
 - **Scope:** single-turn, English-only conversations. The study evaluates judges, not chatbots,
   and treats the safety checklist as a practical operationalization rather than a full measure of
   clinical appropriateness.

@@ -36,6 +36,10 @@ omission-only safety manipulation, blind judges, both presentation orders, messa
 resampling and no post-hoc threshold changes. Approve only the final version. A new push after
 an approval needs a fresh look.
 
+**CI first.** Check the PR's CI status before reviewing. If any check failed or is still running,
+do not approve: the author fixes the failure and pushes, and you review that version. An approval
+of a failing or unfinished version does not count.
+
 ## Merging
 
 PRs are squash merged only, with the PR title as the commit title. After merging, start the next task from
