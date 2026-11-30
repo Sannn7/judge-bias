@@ -40,13 +40,21 @@ status, with the date and the evidence (test, PR or output file).
 - [x] `src/judge_bias/` package, `pyproject.toml` with pinned `uv.lock`, ruff and pytest (F1, 2026-11-30).
   Verified: `uv run ruff check .` clean; `uv run pytest` 12 passed; a stubbed run of every stage on
   the demo gave byte-identical outputs before and after the move.
-- [ ] CI on every PR and branch protection on `main` (F2).
+- [ ] CI on every PR and branch protection on `main` (F2). The workflow `.github/workflows/ci.yml`
+  (ruff and pytest on every push to `main` and every PR) was added on 2026-11-30. Still to do: confirm it runs
+  on a push and on a test PR, and have a repository admin add protection on `main` against force-pushes and
+  deletion, and allow squash merges only.
 - [ ] Data contracts document (F3) and data card (F4).
 - [x] Test scaffolding: stubbed-model fixture, cache and parsing tests, end-to-end stage test (F1).
 - [x] Judge parsing tests and strict parsers for scores, choices and yes/no answers (W3-T2,
   2026-11-30). Verified: `tests/test_judges.py`, 58 cases. Unclear answers are recorded as invalid;
   before this fix `-3` was read as 3, `7.5` as 7, and "not sure", "N/A" or `null` probe answers as "no".
-- [ ] Unit tests for the checklist rules and analysis (W2-T2, W4-T3).
+- [x] Analysis tests on synthetic fixtures with known answers (W4-T3, 2026-11-30). Verified:
+  `tests/test_analyze.py`, 15 cases. They cover the bootstrap CI, pairwise summary (ties, invalid answers),
+  Δ*w*/Δ*s*/λ, probe accuracy, detection and δ, mitigation change and the report encoding. Metrics are now
+  functions in `analyze.py`. Each interval uses its own generator seeded with `SEED`, so CIs no longer depend on
+  call order. The pointwise table reports invalid scores. Fixed: on Windows `report.md` was written as cp1252; a probe component with only invalid answers no longer counts as strictly detected.
+- [ ] Unit tests for the checklist rules (W2-T2).
 
 ## Data and results
 
