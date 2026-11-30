@@ -13,7 +13,10 @@ never commit it.
 ## Workflow
 
 1. **Pick a task** from the plan, in your own workstream. Check open PRs for overlap.
-2. **Branch** from the latest `origin/main`: `git fetch origin && git switch -c feature/<name> origin/main`.
+2. **Check whether it needs a PR.** Look the task up in
+   [Tasks that need a PR](docs/implementation-plan.md#tasks-that-need-a-pr). If it is listed, or
+   it changes a shared interface, branch from the latest `origin/main`:
+   `git fetch origin && git switch -c feature/<name> origin/main`. Otherwise you may work on `main`.
 3. **Design first for anything non-trivial.** Use the repository agents and skills:
    - `code-explorer` to trace how the current code works,
    - `code-architect` to produce a blueprint,
@@ -21,9 +24,10 @@ never commit it.
 4. **Implement** in small, focused commits (`<type>: <specific change>`).
 5. **Verify** with the checks in [AGENTS.md](AGENTS.md#verify-before-pushing).
 6. **Self-review** with the `code-reviewer` agent before you ask a teammate.
-7. **Open a PR** using the template and request a review. Any teammate other than you can
-   approve it; ask the owner of the files you changed, or your review partner if you own them
-   (see the plan).
+7. **Push or open a PR.**
+   - No dependency: `git pull --rebase origin main`, rerun the checks, `git push origin main`.
+   - Waits on someone: open a PR, start its description with `Waiting on: @handle (task ID)`
+     for each person, and request them as reviewers. Merge once each of them approves.
 
 ## Review
 
@@ -34,5 +38,5 @@ an approval needs a fresh look.
 
 ## Merging
 
-Squash merge only, with the PR title as the commit title. After merging, start the next task from
+PRs are squash merged only, with the PR title as the commit title. After merging, start the next task from
 the latest `origin/main`, not from the merged branch.

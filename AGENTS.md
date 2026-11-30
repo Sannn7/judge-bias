@@ -19,8 +19,8 @@ the plan describes what is still to be built. Do not assume planned behavior alr
   conflicts prevent a safe sync, report the blocker before coding.
 - Start each task branch from the latest `origin/main`. Never reset, stash, delete or overwrite
   another contributor's changes without their permission.
-- One task, one primary contributor, one branch, one PR. Use the task ID from the plan (for
-  example `W2-T1`) in the branch description and PR title.
+- One task, one primary contributor. Use the task ID from the plan (for
+  example `W2-T1`) in commit message bodies and PR titles.
 - Resolve conflicts by understanding both changes. Never blindly take all of "ours" or "theirs".
   Rerun the affected checks after resolving.
 
@@ -98,9 +98,29 @@ These rules protect the validity of the results. Breaking one is a critical revi
   or use fixtures. Cover the checklist rules, length checks, tie handling, parsing of
   malformed judge output and each metric in `analyze.py`. Add a regression test for every bug fix.
 
+## Pushing to main, and when a PR is required
+
+- Anyone may push finished, verified work straight to `main`.
+- A task goes through a PR instead when it waits on someone else's work:
+  - its **Needs** column in the plan lists a task owned by another person that is not finished
+    yet (finished = on `main` and marked done in the plan), or
+  - it changes a shared interface (see [Shared interfaces](#shared-interfaces)).
+- In that PR, request the people it waits on as reviewers and start the description with
+  `Waiting on: @handle (task ID)`, one line per person. It needs an approval from each person it
+  waits on on a task (for a shared-interface change, one affected owner is enough). The plan
+  lists these tasks and their approvers in
+  [Tasks that need a PR](docs/implementation-plan.md#tasks-that-need-a-pr).
+- Finished tasks are exempt: once everything a task needs is on `main`, it can be pushed
+  directly. An open PR stops waiting on a person once their task is finished, but still needs
+  any approvals for shared-interface changes.
+- Decisions (D1–D6) are not tasks: a task that waits only on a decision can be pushed directly
+  once the decision is recorded.
+- Before a direct push: `git pull --rebase origin main` (this rebases only your own unpushed
+  commits), run the checks below, then `git push origin main`. Never force-push `main`.
+
 ## Branches and commits
 
-- Never push directly to `main`. Work on a branch and open a PR.
+- Work for a PR goes on a branch.
 - Branch names use `<type>/<short-description>` in lowercase with hyphens: `feature/`, `fix/`,
   `docs/`, `refactor/`, `test/`, `chore/`. For example `feature/two-risk-levels`.
 - Commit titles use `<type>: <specific change>`, for example `fix: count unparseable judge
@@ -128,12 +148,12 @@ These rules protect the validity of the results. Breaking one is a critical revi
 
 ## Pull requests
 
+- Use a PR when the rule above requires one, or whenever you want a review.
 - Fill in the PR template: what changed and why, the task ID, the checks actually run, and the
   impact on the cache, on stored results and on the research design.
-- One approval is required, from any teammate other than the author (see
-  `.github/CODEOWNERS`). Prefer a reviewer who knows the affected code, such as its workstream
-  owner or your review partner. For changes to shared interfaces, tag the affected workstream
-  owners so they can comment before merge.
+- A PR for a task that waits on others needs the approvals listed in its `Waiting on:` lines.
+  Any other PR needs one approval from a teammate other than the author (see
+  `.github/CODEOWNERS`). Authors never approve their own PRs.
 - CI must pass. Merge with squash only and use the PR title as the commit title.
 - At handoff, state the branch, changed files, verification results and remaining work, and say
   clearly what is local, committed, pushed or merged.

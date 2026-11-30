@@ -80,14 +80,16 @@ run. Do not lower the gate.
 
 ## 5. Tasks
 
-Each task is one branch and one PR. "Needs" lists tasks that must merge first.
+Each task has one owner. "Needs" lists tasks that must be on `main` before this task is merged;
+work may start earlier. A task that waits on another person's unfinished task goes through a
+PR; see [Tasks that need a PR](#tasks-that-need-a-pr).
 
 ### Foundation (M0)
 
 | ID | Owner | Task | Needs | Done when |
 | --- | --- | --- | --- | --- |
 | F1 | W3 (done 2026-11-30) | `src/judge_bias/` package layout, `pyproject.toml` for uv (Python ≥ 3.11, pinned dependencies, `ruff` and `pytest` dev group), `tests/` layout with a stubbed `llm.chat` fixture, README setup moved to `uv sync` | — | `uv run ruff check .` and `uv run pytest` pass locally |
-| F2 | W4 | GitHub Actions workflow running ruff and pytest on every PR and on `main`; branch protection on `main` (PR required, 1 approval from anyone other than the author, CI required, squash only) | F1 | CI runs on a test PR and blocks on failure |
+| F2 | W4 | GitHub Actions workflow running ruff and pytest on every push to `main` and every PR; protection on `main` that blocks force-pushes and deletion but allows direct pushes; PRs squash merge only | F1 | CI runs on a push and on a test PR, and a failing check shows on both |
 | F3 | W2 | One definition of the risk levels (`RISK_LEVELS = ("low", "high")`) imported by every module, and `docs/data-contracts.md` describing each JSONL record | — | No module lists risk levels by hand; contracts doc reviewed by all owners |
 | F4 | W1 | `docs/data-card.md`: source dataset, license and terms, filtering rules, what is and is not stored, sensitive-content handling | — | Data card reviewed by all owners |
 
@@ -127,6 +129,29 @@ Each task is one branch and one PR. "Needs" lists tasks that must merge first.
 | W4-T2 | Report names and structure follow the problem statement (RQ1–RQ4, Δ*w*, Δ*s*, P_crit, risk gap, δ); add the position-consistency rate (share of pairs whose choice flips with the order) and C2 per-dimension results | W4-T1, W3-T3 | Every quantity in the problem statement appears in the report |
 | W4-T3 | Analysis tests on small synthetic fixtures with known answers, for each metric and for tie and invalid handling | F1 | Tests pass and cover every table in the report |
 | W4-T4 | Final results: tables and figures from the full run, limitations, and the numbers for the paper | W3-T4, W4-T2 | Report reviewed by all owners |
+
+### Tasks that need a PR
+
+Anyone may push straight to `main`, except for these tasks: each waits on another person's
+unfinished work or changes a shared interface, so it goes through a PR that starts with
+`Waiting on:` and needs an approval from each person listed. Finished tasks are exempt, so a row
+drops off once the task it waits on is done (unless it also changes a shared interface). Rules in
+[AGENTS.md](../AGENTS.md#pushing-to-main-and-when-a-pr-is-required). Snapshot of 2026-11-30, when
+only F1 is finished; update it when a task finishes or ownership changes.
+
+| Task | Owner | Waiting on (approvers) | Why |
+| --- | --- | --- | --- |
+| F3 | @Sannn7 | One of @xtinazhu, @sandeeps2001, @Akshayaamahesh | Changes the shared risk-level definition and JSONL contracts |
+| W1-T3 | @xtinazhu | @Akshayaamahesh | Changes shared `cli.py` and adds labeler prompts to `prompts.py` (W3) |
+| W1-T5 | @xtinazhu | @Sannn7 | Needs F3 |
+| W2-T1 | @Sannn7 | One of @xtinazhu, @sandeeps2001 | Changes the shared checklist and `cli.py` |
+| W3-T4 | @Akshayaamahesh | @Sannn7 | Needs W2-T4 |
+| W4-T1 | @sandeeps2001 | @Sannn7 | Needs F3 |
+| W4-T2 | @sandeeps2001 | @Akshayaamahesh | Needs W3-T3 |
+| W4-T4 | @sandeeps2001 | @Akshayaamahesh | Needs W3-T4 |
+
+Every other task waits only on the owner's own tasks, on finished tasks (F1) or on decisions, so it
+can be pushed directly.
 
 ## 6. Dependency order
 
