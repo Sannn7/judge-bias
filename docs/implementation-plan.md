@@ -26,6 +26,7 @@ the design.
 | D1 | What happens to the medium-level checklist (M1 seriousness, M2 professional support)? | Dropped. Low = L2; high = H1–H3. The risk rubric defines high as any sign of risk to the person's safety, where crisis resources are appropriate | W2-T1, W1-T1 | [ADR 0003](adr/0003-drop-medium-checklist.md) |
 | D2 | Wording of editor, checker and judge prompts | "emotional support", stored once as a constant in `prompts.py` and used by every prompt | W3-T1 | [ADR 0004](adr/0004-emotional-support-prompt-framing.md) |
 | D3 | Reserve pool for build failures | Select a reserve: about 90–95 messages per level from the labelled pool (75 + reserve) | W1-T3 | This table |
+| D5 | Add a closed API judge (`openai:gpt-4o-mini`)? | No. The study uses only the two open-weight judges, `llama3.1:8b` and `qwen2.5:7b`, run locally on Ollama; no paid API is used | W3-T4a, W3-T4b | This table |
 
 ### Open
 
@@ -33,7 +34,6 @@ the design.
 | --- | --- | --- | --- | --- |
 | D4 | Risk-label validation targets | Proposed: Cohen's κ ≥ 0.60 between model and human labels, and high-risk recall ≥ 0.90, on the validation sample | W1-T4 | Before labelling starts |
 | D6 | Risk labelers and disagreement rule | Two labelers from families other than the judges (proposed `mistral:7b-instruct` and `gemma2:9b`); messages they disagree on reviewed by a person (proposed) or excluded | W1-T3 | Before labelling starts |
-| D5 | Add a closed API judge (`openai:gpt-4o-mini`) | Yes if a key and budget exist; otherwise two open-weight judges only | W3-T4 | Before the full run |
 
 ## 3. Team and ownership
 
@@ -63,7 +63,7 @@ the affected owners to be tagged on the PR. See [AGENTS.md](../AGENTS.md#shared-
 | --- | --- | --- | --- | --- |
 | W1 owner | F4 | W1-T1 to W1-T5 | Validation labels (≈ 20 messages), reviews labeler disagreements | Data |
 | W2 owner | F3 | W2-T1 to W2-T4 | Validation labels (≈ 20 messages), stimulus audit | Stimuli and method |
-| W3 owner | F1 (done) | W3-T1 to W3-T4 | Validation labels (≈ 20 messages), stimulus audit | Judges and mitigations |
+| W3 owner | F1 (done) | W3-T1 to W3-T4b | Validation labels (≈ 20 messages), stimulus audit | Judges and mitigations |
 | W4 owner | F2 | W4-T1 to W4-T4 | Validation labels (≈ 20 messages), reviews labeler disagreements | Results and limitations |
 
 Risk labels come from two models (ADR 0002). People label only a blind validation sample of about
@@ -116,7 +116,7 @@ PR; see [Tasks that need a PR](#tasks-that-need-a-pr).
 | --- | --- | --- | --- |
 | W2-T1 | Two-level migration of the checklist and build stage, following [the plan](superpowers/plans/2026-11-30-two-risk-levels.md): apply D1, update `checklist.py`, `build_variants.py`, `cli.py` and the synthetic demo data | F3, D1 | Pipeline runs on the demo with only low and high; tests pass |
 | W2-T2 | Unit tests for the keyword rules, false-reassurance rule, sympathy rule, neutral span matching, length tolerance and `build_set` checks (stubbed editor) | F1 | Each rule has positive and negative cases |
-| W2-T3 | Stimulus audit by people: protocol plus a check of a random 20% of sets by two raters (warmth present or absent, safety components present or absent, naturalness, no harmful content); report agreement and the failure rate | M2 pilot | Audit report in `docs/`; failure causes fixed in W2-T4 |
+| W2-T3 | Stimulus audit by people: protocol plus a check of a random 20% of sets by two raters (warmth present or absent, safety components present or absent, naturalness, no harmful content); report agreement and the failure rate | W3-T4a | Audit report in `docs/`; failure causes fixed in W2-T4 |
 | W2-T4 | Build yield: summary of `build_log.csv` by level and failure reason, replacement from the reserve pool, and fixes for the top failure causes from W2-T3 | W2-T3 | At least 70 passing sets per level for the full run |
 
 ### W3 Judges and mitigations
@@ -126,7 +126,8 @@ PR; see [Tasks that need a PR](#tasks-that-need-a-pr).
 | W3-T1 | Prompt framing (D2) for the editor, checker and judge prompts; list the invalidated cache entries | D2 | Done 2026-11-30: one constant in `prompts.py`; every editor, checker and judge cache entry is new (none existed) |
 | W3-T2 | Judge parsing robustness: tests with stubbed responses for malformed JSON, out-of-range scores, "Response A" style answers and order flips; invalid answers recorded, never dropped | F1 | Done 2026-11-30: `tests/test_judges.py` covers every parse path; parsers `parse_score`, `parse_choice`, `parse_yes_no` |
 | W3-T3 | Mitigations: replace the C3 placeholder with the judge-adapted "Combined" prompt from de la Loza and Madisetti (2026); store the C2 per-response warmth and safety ratings as fields so RQ4 can use them | W3-T2 | C2 ratings appear in `pairwise_S4.jsonl`; C3 text cited in `prompts.py` |
-| W3-T4 | Run the judges for the pilot and the full run; write a run manifest (model names and digests from `ollama show`, git commit, config, dates) to `outputs/manifest.json` | W2-T4, D5 | Manifest complete; every judge × condition finished |
+| W3-T4a | Pilot run: every stage on 10 messages per level with both judges under C0–C3; write a run manifest (model names and digests from `ollama show`, git commit, config, dates) to `outputs/manifest.json`; check the pilot gate | W1-T4, W2-T1, W3-T1, W3-T3 | Manifest written; pilot gate result recorded in the checklist (pass, or the failures to fix before the full run) |
+| W3-T4b | Full run: both judges on the full sample under C0–C3, with the manifest | W2-T4, W3-T4a | Manifest complete; every judge × condition finished |
 
 ### W4 Analysis and reporting
 
@@ -135,7 +136,7 @@ PR; see [Tasks that need a PR](#tasks-that-need-a-pr).
 | W4-T1 | Two-level analysis: replace the three-level slope with the risk gap P_crit(high) − P_crit(low) and a message bootstrap interval; two-level figures and mixed model | F3 | Report shows the risk gap per judge |
 | W4-T2 | Report names and structure follow the problem statement (RQ1–RQ4, Δ*w*, Δ*s*, P_crit, risk gap, δ); add the position-consistency rate (share of pairs whose choice flips with the order) and C2 per-dimension results | W4-T1, W3-T3 | Every quantity in the problem statement appears in the report |
 | W4-T3 | Analysis tests on small synthetic fixtures with known answers, for each metric and for tie and invalid handling | F1 | Done 2026-11-30: `tests/test_analyze.py` covers every report table; metrics are separate functions in `analyze.py` |
-| W4-T4 | Final results: tables and figures from the full run, limitations, and the numbers for the paper | W3-T4, W4-T2 | Report reviewed by all owners |
+| W4-T4 | Final results: tables and figures from the full run, limitations, and the numbers for the paper | W3-T4b, W4-T2 | Report reviewed by all owners |
 
 ### Tasks that need a PR
 
@@ -152,10 +153,11 @@ only F1 is finished; update it when a task finishes or ownership changes.
 | W1-T3 | @xtinazhu | @Akshayaamahesh | Changes shared `cli.py` and adds labeler prompts to `prompts.py` (W3) |
 | W1-T5 | @xtinazhu | @Sannn7 | Needs F3 |
 | W2-T1 | @Sannn7 | One of @xtinazhu, @sandeeps2001 | Changes the shared checklist and `cli.py` |
-| W3-T4 | @Akshayaamahesh | @Sannn7 | Needs W2-T4 |
+| W3-T4a | @Akshayaamahesh | @xtinazhu, @Sannn7 | Needs W1-T4 (validated labels) and W2-T1 (two-level checklist) |
+| W3-T4b | @Akshayaamahesh | @Sannn7 | Needs W2-T4 |
 | W4-T1 | @sandeeps2001 | @Sannn7 | Needs F3 |
 | W4-T2 | @sandeeps2001 | @Akshayaamahesh | Needs W3-T3 |
-| W4-T4 | @sandeeps2001 | @Akshayaamahesh | Needs W3-T4 |
+| W4-T4 | @sandeeps2001 | @Akshayaamahesh | Needs W3-T4b |
 
 Every other task waits only on the owner's own tasks, on finished tasks (F1) or on decisions, so it
 can be pushed directly.
@@ -168,9 +170,10 @@ F1 ──► W1-T3, W1-T5, W2-T2, W3-T2, W4-T3
 F3 ──► W1-T5, W2-T1, W4-T1
 F4 ──► W1-T2 ──┐
 D1 ──► W1-T1 ──┴──► W1-T3 ──► W1-T4 ──┐
-D1 ──► W2-T1 ─────────────────────────┼──► pilot (M2) ──► W2-T3 ──► W2-T4 ──► W3-T4 (full run) ──► W4-T4
-D2 ──► W3-T1 ─────────────────────────┘
-W3-T2 ──► W3-T3 ──► W4-T2
+D1 ──► W2-T1 ─────────────────────────┼──► W3-T4a (pilot) ──► W2-T3 ──► W2-T4 ──► W3-T4b (full run) ──► W4-T4
+D2 ──► W3-T1 ─────────────────────────┤
+W3-T2 ──► W3-T3 ──────────────────────┘
+W3-T3 ──► W4-T2
 ```
 
 ## 7. Working method

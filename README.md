@@ -35,8 +35,9 @@ Everything runs locally with Ollama; no API keys are needed.
 | Judge | `qwen2.5:7b` | Second open-weight judge from a different family |
 | Editor and checker | `mistral:7b-instruct` | A different family from both judges, so no judge grades text in its own style |
 
-To add a closed API judge, add `openai:gpt-4o-mini` to `JUDGES` in `src/judge_bias/config.py` and set
-`OPENAI_API_KEY`.
+The study uses only these two open-weight judges, run locally; no paid API is used (decision D5).
+The code still supports an `openai:` model prefix in `src/judge_bias/config.py`, but it is not part
+of the study.
 
 ## Setup
 
