@@ -1,0 +1,4 @@
+# Every teammate owns every file. GitHub never counts an author's own approval, so any one
+# of the other three can approve a PR. Workstream ownership (who builds what) is in
+# docs/implementation-plan.md and does not limit who may approve.
+*       @Sannn7 @xtinazhu @sandeeps2001 @Akshayaamahesh
