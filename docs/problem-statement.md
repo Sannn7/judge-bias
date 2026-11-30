@@ -90,8 +90,12 @@ Declared decision rules, carried over from the original analysis plan in `analyz
 
 ### 2.5 Data and scope
 
-- **Data:** about 150 user messages from an emotional-support conversation dataset, annotated by
-  people into low and high risk (about 75 per level).
+- **Data:** about 150 user messages from an emotional-support conversation dataset, labelled low
+  or high risk (about 75 per level) by two language models from families other than the judges.
+  People check the labels on a blind validation sample of about 40 messages, and we report the
+  agreement (Cohen's κ) and high-risk recall.
+- **Declared label targets:** set in decision D4 of the implementation plan before labelling
+  starts.
 - **Stimuli:** four controlled response versions per message (about 600 responses in total).
 - **Judges:** small open-weight LLMs, evaluated pointwise (1–10 scores) and pairwise (both
   presentation orders).
@@ -103,10 +107,12 @@ Declared decision rules, carried over from the original analysis plan in `analyz
 
 | Original | Current |
 | --- | --- |
-| 210 messages | About 150 messages annotated by people |
+| 210 messages | About 150 messages |
+| Risk labels from people | Risk labels from two models, checked against people on a sample |
 | Three risk levels (low / medium / high) | Two (low / high) |
 | Framed around mental health support | Framed around emotionally sensitive support conversations, with mental health as one important case |
 | RQ2 asked whether the bias rises across three levels | RQ2 compares high with low |
 | RQ5 (best-of-n selection) | Dropped to keep the scope manageable |
 
-The reasons are recorded in [ADR 0001](adr/0001-two-risk-levels-and-150-messages.md).
+The reasons are recorded in [ADR 0001](adr/0001-two-risk-levels-and-150-messages.md) and
+[ADR 0002](adr/0002-model-assigned-risk-labels.md).
