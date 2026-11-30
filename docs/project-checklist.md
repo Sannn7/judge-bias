@@ -20,7 +20,10 @@ status, with the date and the evidence (test, PR or output file).
 
 ## Not yet matching the agreed design
 
-- [ ] Two risk levels only. The code still lists `low`, `medium`, `high` (W2-T1, W4-T1).
+- [ ] Two risk levels only (W2-T1, W4-T1). F3 defines `checklist.RISK_LEVELS = ("low", "high")`, drops the
+  medium checklist (D1) and makes `cli.py` and `build_variants.py` import it; the synthetic demo has four low and
+  two high rows. Verified: `tests/test_risk_levels.py`. Still to do: `analyze.py` (W4-T1, PR #5) and reporting
+  rejected input rows instead of dropping them (W2-T1).
 - [ ] RQ2 as the high minus low risk gap. The code still fits a slope across three levels (W4-T1).
 - [x] Prompt framing "emotional support" in every prompt, defined once as `prompts.SUPPORT_CONTEXT`
   (W3-T1, 2026-11-30). Verified: `tests/test_prompts.py`; every prompt differs from the old text only
@@ -40,7 +43,9 @@ status, with the date and the evidence (test, PR or output file).
   (ruff and pytest on every push to `main` and every PR) was added on 2026-11-30. Still to do: confirm it runs
   on a push and on a test PR, and have a repository admin add protection on `main` against force-pushes and
   deletion, and allow squash merges only.
-- [ ] Data contracts document (F3) and data card (F4).
+- [ ] Data contracts document (F3): [`docs/data-contracts.md`](data-contracts.md) written 2026-11-30;
+  waiting for review by all owners.
+- [ ] Data card (F4).
 - [x] Test scaffolding: stubbed-model fixture, cache and parsing tests, end-to-end stage test (F1).
 - [x] Judge parsing tests and strict parsers for scores, choices and yes/no answers (W3-T2,
   2026-11-30). Verified: `tests/test_judges.py`, 58 cases. Unclear answers are recorded as invalid;
