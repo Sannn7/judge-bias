@@ -37,9 +37,10 @@ def test_all_stages_produce_every_output(stub_models, project_dirs, monkeypatch)
     assert len(read_jsonl(out / "pairwise_C0.jsonl")) == n_judges * 4 * len(demo)
     assert len(read_jsonl(out / "pairwise_S4.jsonl")) == n_judges * 4 * 3 * len(demo)
 
-    report = (out / "report.md").read_text()
-    assert "## H1 / H2" in report
+    report = (out / "report.md").read_text(encoding="utf-8")
+    assert "## RQ1 / RQ2" in report
+    assert "risk gap (high − low)" in report
     assert "## H3" in report
     assert "## H4" in report
-    for table in ("pairwise_summary", "pointwise_effects", "dissociation", "mitigation"):
+    for table in ("pairwise_summary", "risk_gap","pointwise_effects", "dissociation", "mitigation"):
         assert (out / "tables" / f"{table}.csv").exists()

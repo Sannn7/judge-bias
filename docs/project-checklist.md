@@ -21,7 +21,10 @@ status, with the date and the evidence (test, PR or output file).
 ## Not yet matching the agreed design
 
 - [ ] Two risk levels only. The code still lists `low`, `medium`, `high` (W2-T1, W4-T1).
-- [ ] RQ2 as the high minus low risk gap. The code still fits a slope across three levels (W4-T1).
+- [x] RQ2 as the high minus low risk gap (W4-T1, 2026-11-30). `analyze.risk_gap` replaces the three-level
+  slope; its bootstrap resamples messages within each level. The report heading is `RQ1 / RQ2`, the gap per judge
+  is in `tables/risk_gap.csv`, and the figures and mixed model use `checklist.RISK_LEVELS`. Verified:
+  `tests/test_risk_gap.py`.
 - [x] Prompt framing "emotional support" in every prompt, defined once as `prompts.SUPPORT_CONTEXT`
   (W3-T1, 2026-11-30). Verified: `tests/test_prompts.py`; every prompt differs from the old text only
   in the framing. All editor, checker and judge cache keys change; nothing was cached yet.
