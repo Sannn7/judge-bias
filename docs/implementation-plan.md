@@ -30,7 +30,8 @@ The work is split into four workstreams of equal size. Each person owns one work
 foundation task, one section of the write-up and one review partnership. Annotation (W1-T3) and
 the stimulus audit (W2-T3) are shared manual tasks that everyone contributes to.
 
-Ownership below is a proposal; swap it freely, but update `.github/CODEOWNERS` in the same PR.
+Ownership below is a proposal; swap it freely. It decides who builds what, not who may approve:
+any teammate other than the author can approve a PR.
 W3 went to @Akshayaamahesh because it builds on their LLM evaluation, judge calibration, Ollama
 and CI work (AgentWatch, claim verification). The other three assignments are placeholders
 until each person confirms.
@@ -43,7 +44,7 @@ until each person confirms.
 | W4 Analysis and reporting | @sandeeps2001 | @xtinazhu | `analyze.py`, `outputs/report.md` format |
 
 Shared interfaces (`config.py`, `run.py`, the JSONL formats, `checklist.py` risk levels) need
-approval from every affected owner. See [AGENTS.md](../AGENTS.md#shared-interfaces).
+the affected owners to be tagged on the PR. See [AGENTS.md](../AGENTS.md#shared-interfaces).
 
 ### Workload per person
 
@@ -81,7 +82,7 @@ Each task is one branch and one PR. "Needs" lists tasks that must merge first.
 | ID | Owner | Task | Needs | Done when |
 | --- | --- | --- | --- | --- |
 | F1 | W4 | `pyproject.toml` for uv (Python ≥ 3.11, pinned dependencies, `ruff` and `pytest` dev group), `tests/` layout with a stubbed `llm.chat` fixture, README setup moved to `uv sync` | — | `uv run ruff check .` and `uv run pytest` pass locally |
-| F2 | W3 | GitHub Actions workflow running ruff and pytest on every PR and on `main`; branch protection on `main` (PR required, 1 code-owner approval, CI required, squash only) | F1 | CI runs on a test PR and blocks on failure |
+| F2 | W3 | GitHub Actions workflow running ruff and pytest on every PR and on `main`; branch protection on `main` (PR required, 1 approval from anyone other than the author, CI required, squash only) | F1 | CI runs on a test PR and blocks on failure |
 | F3 | W2 | One definition of the risk levels (`RISK_LEVELS = ("low", "high")`) imported by every module, and `docs/data-contracts.md` describing each JSONL record | — | No module lists risk levels by hand; contracts doc reviewed by all owners |
 | F4 | W1 | `docs/data-card.md`: source dataset, license and terms, filtering rules, what is and is not stored, sensitive-content handling | — | Data card reviewed by all owners |
 

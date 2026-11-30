@@ -128,9 +128,10 @@ These rules protect the validity of the results. Breaking one is a critical revi
 
 - Fill in the PR template: what changed and why, the task ID, the checks actually run, and the
   impact on the cache, on stored results and on the research design.
-- One approval from a code owner other than the author is required (see
-  `.github/CODEOWNERS`). Changes to shared interfaces need approval from every affected
-  workstream owner.
+- One approval is required, from any teammate other than the author (see
+  `.github/CODEOWNERS`). Prefer a reviewer who knows the affected code, such as its workstream
+  owner or your review partner. For changes to shared interfaces, tag the affected workstream
+  owners so they can comment before merge.
 - CI must pass. Merge with squash only and use the PR title as the commit title.
 - At handoff, state the branch, changed files, verification results and remaining work, and say
   clearly what is local, committed, pushed or merged.

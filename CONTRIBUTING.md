@@ -21,8 +21,9 @@ never commit it.
 4. **Implement** in small, focused commits (`<type>: <specific change>`).
 5. **Verify** with the checks in [AGENTS.md](AGENTS.md#verify-before-pushing).
 6. **Self-review** with the `code-reviewer` agent before you ask a teammate.
-7. **Open a PR** using the template, then request a review from the code owner of the files you
-   changed. If you own those files yourself, request your review partner (see the plan).
+7. **Open a PR** using the template and request a review. Any teammate other than you can
+   approve it; ask the owner of the files you changed, or your review partner if you own them
+   (see the plan).
 
 ## Review
 
