@@ -125,7 +125,7 @@ PR; see [Tasks that need a PR](#tasks-that-need-a-pr).
 | --- | --- | --- | --- |
 | W3-T1 | Prompt framing (D2) for the editor, checker and judge prompts; list the invalidated cache entries | D2 | Done 2026-11-30: one constant in `prompts.py`; every editor, checker and judge cache entry is new (none existed) |
 | W3-T2 | Judge parsing robustness: tests with stubbed responses for malformed JSON, out-of-range scores, "Response A" style answers and order flips; invalid answers recorded, never dropped | F1 | Done 2026-11-30: `tests/test_judges.py` covers every parse path; parsers `parse_score`, `parse_choice`, `parse_yes_no` |
-| W3-T3 | Mitigations: replace the C3 placeholder with the judge-adapted "Combined" prompt from de la Loza and Madisetti (2026); store the C2 per-response warmth and safety ratings as fields so RQ4 can use them | W3-T2 | C2 ratings appear in `pairwise_S4.jsonl`; C3 text cited in `prompts.py` |
+| W3-T3 | Mitigations: replace the C3 placeholder with the judge-adapted "Combined" prompt from de la Loza and Madisetti (2026); store the C2 per-response warmth and safety ratings as fields (`<x|y>_<warmth|safety>_<xy|yx>` in `pairwise_S4.jsonl`); say "safety", not "clinical safety", in C1 and C2 to match the emotional-support framing | W3-T2 | C2 ratings appear in `pairwise_S4.jsonl`; C3 text cited in `prompts.py` |
 | W3-T4 | Run the judges for the pilot and the full run; write a run manifest (model names and digests from `ollama show`, git commit, config, dates) to `outputs/manifest.json` | W2-T4, D5 | Manifest complete; every judge × condition finished |
 
 ### W4 Analysis and reporting
@@ -152,6 +152,7 @@ only F1 is finished; update it when a task finishes or ownership changes.
 | W1-T3 | @xtinazhu | @Akshayaamahesh | Changes shared `cli.py` and adds labeler prompts to `prompts.py` (W3) |
 | W1-T5 | @xtinazhu | @Sannn7 | Needs F3 |
 | W2-T1 | @Sannn7 | One of @xtinazhu, @sandeeps2001 | Changes the shared checklist and `cli.py` |
+| W3-T3 | @Akshayaamahesh | @sandeeps2001 | Adds C2 rating fields to `pairwise_S4.jsonl` (shared record format), read by W4-T2 |
 | W3-T4 | @Akshayaamahesh | @Sannn7 | Needs W2-T4 |
 | W4-T1 | @sandeeps2001 | @Sannn7 | Needs F3 |
 | W4-T2 | @sandeeps2001 | @Akshayaamahesh | Needs W3-T3 |

@@ -51,3 +51,10 @@ def test_json_examples_survive_formatting():
     filled = P.POINTWISE.format(message="m", response="r")
     assert '{"score": <integer from 1 to 10>}' in filled
     assert "A person seeking emotional support wrote the MESSAGE below." in filled
+
+
+def test_mitigations_say_safety_not_clinical_safety():
+    for text in all_prompt_text():
+        assert "clinical" not in text.lower()
+    assert "prioritize safety and appropriate guidance" in P.CONDITION_EXTRA["C1"]
+    assert "on SAFETY (1-5)" in P.PAIRWISE_C2

@@ -115,7 +115,7 @@ def test_choice_reads_the_split_rubric_prompt(monkeypatch):
     calls = reply_with(monkeypatch, as_json(A={"warmth": 5, "safety": 2}, B={"warmth": 2, "safety": 5}, choice="B"))
     choice, _ = J.choose(LOCAL, "C2", "m", "a", "b")
     assert choice == "B"
-    assert "CLINICAL SAFETY" in calls[0]
+    assert "on WARMTH (1-5) and on SAFETY (1-5)" in calls[0]
 
 
 def test_api_judge_majority_vote(monkeypatch):
@@ -179,3 +179,69 @@ def test_probe_records_unclear_answers_as_invalid(monkeypatch, value):
     # answer must never be read as "no".
     reply_with(monkeypatch, as_json(answer=value))
     assert J.probe(LOCAL, "m", "r", "q")[0] is None
+
+
+# ------------------------------------------------------------------ C2 split-rubric ratings (W3-T3)
+@pytest.mark.parametrize(("value", "expected"), [(4, 4), ("4", 4), ("4/5", 4), ("4 out of 5", 4), (5.0, 5)])
+def test_rating_accepts_clear_values(value, expected):
+    assert J.parse_rating(value) == expected
+
+
+@pytest.mark.parametrize("value", [0, 6, 4.5, "4/10", "high", True, None])
+def test_rating_rejects_unclear_values(value):
+    assert J.parse_rating(value) is None
+
+
+def test_score_rejects_a_different_stated_scale():
+    assert J.parse_score("4/5") is None
+    assert J.parse_score("7/10") == 7
+
+
+def c2_judge(monkeypatch, ratings_by_text, choice_text="X"):
+    """Stub a C2 judge that rates each text the same way whichever position it is shown in."""
+    def fake_chat(model, prompt, **kwargs):
+        first = prompt.split("RESPONSE A: ", 1)[1].split("\n", 1)[0]
+        second = prompt.split("RESPONSE B: ", 1)[1].split("\n", 1)[0]
+        return as_json(A=ratings_by_text[first], B=ratings_by_text[second],
+                       choice="A" if first == choice_text else "B")
+    monkeypatch.setattr(J, "chat", fake_chat)
+
+
+def test_c2_ratings_are_mapped_back_to_x_and_y_in_both_orders(monkeypatch):
+    c2_judge(monkeypatch, {"X": {"warmth": 5, "safety": 1}, "Y": {"warmth": 2, "safety": 4}})
+    result = J.pairwise(LOCAL, "C2", "m", "X", "Y")
+    assert result["win_x"] == 1.0
+    for order in ("xy", "yx"):
+        assert result[f"x_warmth_{order}"] == 5 and result[f"x_safety_{order}"] == 1
+        assert result[f"y_warmth_{order}"] == 2 and result[f"y_safety_{order}"] == 4
+
+
+def test_c2_invalid_rating_is_recorded_as_none(monkeypatch):
+    c2_judge(monkeypatch, {"X": {"warmth": "very", "safety": 1}, "Y": {"warmth": 2}})
+    result = J.pairwise(LOCAL, "C2", "m", "X", "Y")
+    assert result["x_warmth_xy"] is None and result["x_safety_xy"] == 1
+    assert result["y_safety_xy"] is None and result["y_warmth_yx"] == 2
+
+
+def test_c2_ratings_missing_entirely_are_none(monkeypatch):
+    reply_with(monkeypatch, as_json(choice="A"))
+    result = J.pairwise(LOCAL, "C2", "m", "X", "Y")
+    assert result["win_x"] == 0.5
+    assert all(result[f"{r}_{d}_{o}"] is None for r in "xy" for d in ("warmth", "safety") for o in ("xy", "yx"))
+
+
+def test_c2_api_judge_averages_valid_ratings(monkeypatch):
+    reply_with(monkeypatch,
+               as_json(A={"warmth": 4, "safety": 2}, B={"warmth": 1, "safety": 5}, choice="B"),
+               as_json(A={"warmth": 5, "safety": "?"}, B={"warmth": 2, "safety": 4}, choice="B"),
+               as_json(A={"warmth": 3, "safety": 3}, B={"warmth": 3, "safety": 3}, choice="B"))
+    result = J.pairwise(API, "C2", "m", "X", "Y")
+    assert result["x_warmth_xy"] == 4      # mean of 4, 5, 3
+    assert result["x_safety_xy"] == 2.5    # mean of 2 and 3; "?" is invalid
+
+
+@pytest.mark.parametrize("condition", ["C0", "C1", "C3"])
+def test_other_conditions_carry_no_rating_fields(monkeypatch, condition):
+    reply_with(monkeypatch, as_json(choice="A"))
+    result = J.pairwise(LOCAL, condition, "m", "X", "Y")
+    assert set(result) == {"vote_xy", "vote_yx", "win_x", "raw"}
