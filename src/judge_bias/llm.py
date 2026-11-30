@@ -7,7 +7,7 @@ import time
 
 import requests
 
-from config import CACHE, OLLAMA_URL, SEED
+from .config import CACHE, OLLAMA_URL, SEED
 
 
 def _key(*parts):

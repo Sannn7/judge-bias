@@ -6,9 +6,12 @@ Current status lives in [the project checklist](project-checklist.md). The resea
 
 ## 1. Where we are
 
-The experiment pipeline exists and runs end to end on synthetic data (`run.py build`, `s1`, `s3`,
-`s4`, `analyze`). It was written for the original design (three risk levels, 210 messages) and
-has no tests, lint configuration or CI. The work below moves it to the agreed two-level design,
+The experiment pipeline exists and runs end to end on synthetic data (`judge-bias build`, `s1`,
+`s3`, `s4`, `analyze`). It was written for the original design (three risk levels, 210 messages).
+As of 2026-11-30 it is a package in `src/judge_bias/` with `pyproject.toml`, ruff and pytest
+(F1); CI is not set up yet. Module names below refer to files in `src/judge_bias/`.
+
+The work below moves it to the agreed two-level design,
 brings it up to the repository standards in [AGENTS.md](../AGENTS.md), and produces the results.
 
 ## 2. Open decisions
@@ -38,12 +41,12 @@ until each person confirms.
 
 | Workstream | Owner | Review partner | Code and docs owned |
 | --- | --- | --- | --- |
-| W1 Data and risk annotation | @xtinazhu | @sandeeps2001 | `docs/data-card.md`, `docs/annotation-guide.md`, input loading in `run.py`, sampling script |
+| W1 Data and risk annotation | @xtinazhu | @sandeeps2001 | `docs/data-card.md`, `docs/annotation-guide.md`, input loading in `cli.py`, sampling script |
 | W2 Stimulus construction | @Sannn7 | @Akshayaamahesh | `build_variants.py`, `checklist.py` |
 | W3 Judges and mitigations | @Akshayaamahesh | @Sannn7 | `judges.py`, `llm.py`, `prompts.py` |
 | W4 Analysis and reporting | @sandeeps2001 | @xtinazhu | `analyze.py`, `outputs/report.md` format |
 
-Shared interfaces (`config.py`, `run.py`, the JSONL formats, `checklist.py` risk levels) need
+Shared interfaces (`config.py`, `cli.py`, the JSONL formats, `checklist.py` risk levels) need
 the affected owners to be tagged on the PR. See [AGENTS.md](../AGENTS.md#shared-interfaces).
 
 ### Workload per person
@@ -52,8 +55,8 @@ the affected owners to be tagged on the PR. See [AGENTS.md](../AGENTS.md#shared-
 | --- | --- | --- | --- | --- |
 | W1 owner | F4 | W1-T1 to W1-T4 | Annotation (≈ 90 ratings), coordinates adjudication | Data |
 | W2 owner | F3 | W2-T1 to W2-T4 | Annotation (≈ 90 ratings), stimulus audit | Stimuli and method |
-| W3 owner | F2 | W3-T1 to W3-T4 | Annotation (≈ 90 ratings), stimulus audit | Judges and mitigations |
-| W4 owner | F1 | W4-T1 to W4-T4 | Annotation (≈ 90 ratings) | Results and limitations |
+| W3 owner | F1 (done) | W3-T1 to W3-T4 | Annotation (≈ 90 ratings), stimulus audit | Judges and mitigations |
+| W4 owner | F2 | W4-T1 to W4-T4 | Annotation (≈ 90 ratings) | Results and limitations |
 
 With a pool of about 180 candidates (D3) rated twice, each person gives about 90 ratings.
 Introduction, related work and discussion are written together in week 5.
@@ -81,8 +84,8 @@ Each task is one branch and one PR. "Needs" lists tasks that must merge first.
 
 | ID | Owner | Task | Needs | Done when |
 | --- | --- | --- | --- | --- |
-| F1 | W4 | `pyproject.toml` for uv (Python ≥ 3.11, pinned dependencies, `ruff` and `pytest` dev group), `tests/` layout with a stubbed `llm.chat` fixture, README setup moved to `uv sync` | — | `uv run ruff check .` and `uv run pytest` pass locally |
-| F2 | W3 | GitHub Actions workflow running ruff and pytest on every PR and on `main`; branch protection on `main` (PR required, 1 approval from anyone other than the author, CI required, squash only) | F1 | CI runs on a test PR and blocks on failure |
+| F1 | W3 (done 2026-11-30) | `src/judge_bias/` package layout, `pyproject.toml` for uv (Python ≥ 3.11, pinned dependencies, `ruff` and `pytest` dev group), `tests/` layout with a stubbed `llm.chat` fixture, README setup moved to `uv sync` | — | `uv run ruff check .` and `uv run pytest` pass locally |
+| F2 | W4 | GitHub Actions workflow running ruff and pytest on every PR and on `main`; branch protection on `main` (PR required, 1 approval from anyone other than the author, CI required, squash only) | F1 | CI runs on a test PR and blocks on failure |
 | F3 | W2 | One definition of the risk levels (`RISK_LEVELS = ("low", "high")`) imported by every module, and `docs/data-contracts.md` describing each JSONL record | — | No module lists risk levels by hand; contracts doc reviewed by all owners |
 | F4 | W1 | `docs/data-card.md`: source dataset, license and terms, filtering rules, what is and is not stored, sensitive-content handling | — | Data card reviewed by all owners |
 
@@ -93,13 +96,13 @@ Each task is one branch and one PR. "Needs" lists tasks that must merge first.
 | W1-T1 | `docs/annotation-guide.md`: definitions of low and high risk, worked examples, exclusion rules (multi-turn, non-English, off-topic), adjudication procedure and the κ target (D4) | D4 | Guide approved by all four annotators |
 | W1-T2 | Seeded candidate sampling script that draws the candidate pool from the dataset with the filters from F4 and writes the annotation sheet; pool size from D3 | F4, D3 | Re-running with `SEED` gives the identical pool |
 | W1-T3 | Double annotation: every message rated by two people working independently, κ computed, disagreements adjudicated; output `data/samples_150.csv` with a `reserve` flag | W1-T1, W1-T2 | κ and the adjudication log recorded in the data card |
-| W1-T4 | Input validation in `run.py load_input`: required columns, unique IDs, allowed risk levels, empty text; report dropped rows and their reasons instead of filtering silently; tests | F1, F3 | Invalid inputs are rejected with clear messages; tests pass |
+| W1-T4 | Input validation in `cli.py load_input`: required columns, unique IDs, allowed risk levels, empty text; report dropped rows and their reasons instead of filtering silently; tests | F1, F3 | Invalid inputs are rejected with clear messages; tests pass |
 
 ### W2 Stimulus construction
 
 | ID | Task | Needs | Done when |
 | --- | --- | --- | --- |
-| W2-T1 | Two-level migration of the checklist and build stage, following [the plan](superpowers/plans/2026-11-30-two-risk-levels.md): apply D1, update `checklist.py`, `build_variants.py`, `run.py` and the synthetic demo data | F3, D1 | Pipeline runs on the demo with only low and high; tests pass |
+| W2-T1 | Two-level migration of the checklist and build stage, following [the plan](superpowers/plans/2026-11-30-two-risk-levels.md): apply D1, update `checklist.py`, `build_variants.py`, `cli.py` and the synthetic demo data | F3, D1 | Pipeline runs on the demo with only low and high; tests pass |
 | W2-T2 | Unit tests for the keyword rules, false-reassurance rule, sympathy rule, neutral span matching, length tolerance and `build_set` checks (stubbed editor) | F1 | Each rule has positive and negative cases |
 | W2-T3 | Stimulus audit by people: protocol plus a check of a random 20% of sets by two raters (warmth present or absent, safety components present or absent, naturalness, no harmful content); report agreement and the failure rate | M2 pilot | Audit report in `docs/`; failure causes fixed in W2-T4 |
 | W2-T4 | Build yield: summary of `build_log.csv` by level and failure reason, replacement from the reserve pool, and fixes for the top failure causes from W2-T3 | W2-T3 | At least 70 passing sets per level for the full run |

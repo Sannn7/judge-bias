@@ -2,9 +2,9 @@
 import re
 from collections import Counter
 
-from config import REPEATS_API, REPEATS_LOCAL
-from llm import chat, is_api, parse_json
-import prompts as P
+from . import prompts as P
+from .config import REPEATS_API, REPEATS_LOCAL
+from .llm import chat, is_api, parse_json
 
 # contrast name -> (x, y) as (w, s). The result is recorded as "did x win".
 CONTRASTS = {

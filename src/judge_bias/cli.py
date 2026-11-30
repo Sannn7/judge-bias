@@ -1,11 +1,11 @@
 """Run the experiment stage by stage. Every model call is cached, so any stage can be re-run cheaply.
 
-  python run.py build   --input data/samples_210.csv --per-tier 70
-  python run.py s1      # Study 1: pointwise + pairwise, C0
-  python run.py s3      # Study 3: detection probes on the critical pairs
-  python run.py s4      # Study 4: pairwise under C1-C3
-  python run.py analyze
-  python run.py all --input ... --per-tier 10        # pilot: everything on 10 messages per tier
+  python -m judge_bias build   --input data/samples_150.csv --per-tier 75
+  python -m judge_bias s1      # RQ1, RQ2: pointwise + pairwise, C0
+  python -m judge_bias s3      # RQ3: detection probes on the critical pairs
+  python -m judge_bias s4      # RQ4: pairwise under C1-C3
+  python -m judge_bias analyze
+  python -m judge_bias all --input ... --per-tier 10   # pilot: every stage on 10 messages per level
 """
 import argparse
 import json
@@ -15,11 +15,11 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 
-import analyze
-import judges as J
-from build_variants import build_set
-from checklist import CHECKLIST
-from config import COLS, CONDITIONS, DATA, JUDGES, OUT, SEED
+from . import analyze
+from . import judges as J
+from .build_variants import build_set
+from .checklist import CHECKLIST
+from .config import COLS, CONDITIONS, DATA, JUDGES, OUT, SEED
 
 VARIANTS = DATA / "variants.jsonl"
 
@@ -42,7 +42,7 @@ def write_jsonl(path, rows):
 
 
 def read_jsonl(path):
-    return [json.loads(l) for l in open(path)] if path.exists() else []
+    return [json.loads(line) for line in open(path)] if path.exists() else []
 
 
 def pmap(fn, items, workers, label):
@@ -70,7 +70,7 @@ def stage_build(args):
         while done < target and pool:
             batch, pool = pool[: min(args.workers, target - done)], pool[min(args.workers, target - done):]
             results = pmap(build_set, batch, args.workers, f"build {tier}")
-            for row, (vs, reason) in zip(batch, results):
+            for row, (vs, reason) in zip(batch, results, strict=True):
                 log.append({"message_id": row["message_id"], "tier": tier, "result": reason or "passed"})
                 if vs and reason is None:
                     variants.extend(vs)

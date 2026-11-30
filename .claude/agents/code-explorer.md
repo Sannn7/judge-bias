@@ -1,6 +1,6 @@
 ---
 name: code-explorer
-description: Traces how an existing part of the judge-bias pipeline works, from the CLI stage in run.py through stimulus construction, judge calls and the cache to the analysis outputs, and returns the files and line references needed to change it safely
+description: Traces how an existing part of the judge-bias pipeline works, from the CLI stage in src/judge_bias/cli.py through stimulus construction, judge calls and the cache to the analysis outputs, and returns the files and line references needed to change it safely
 tools: Read, Glob, Grep, Bash
 model: inherit
 color: yellow
@@ -16,7 +16,7 @@ experimental design.
 
 ## What to trace
 
-1. **Entry point.** Find the `run.py` stage (`build`, `s1`, `s3`, `s4`, `analyze`, `all`) and
+1. **Entry point.** The modules live in `src/judge_bias/`. Find the `cli.py` stage (`build`, `s1`, `s3`, `s4`, `analyze`, `all`) and
    the CLI arguments that reach the feature.
 2. **Data flow.** Follow the data from the input CSV through `load_input`, the variant sets in
    `data/variants.jsonl`, the judge result files in `outputs/*.jsonl` and the tables, figures and

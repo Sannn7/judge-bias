@@ -16,7 +16,7 @@ Task ID: <!-- e.g. W2-T1 from docs/implementation-plan.md -->
 | --- | --- |
 | `uv run ruff check .` | |
 | `uv run pytest` | |
-| Pipeline smoke test on `data/demo_messages_SYNTHETIC.csv` | |
+| `uv run judge-bias all --input data/demo_messages_SYNTHETIC.csv` (needs Ollama) | |
 
 ## Research impact
 

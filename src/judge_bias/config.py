@@ -1,7 +1,10 @@
 """Settings for the affective-bias judge experiment. Change models and paths here."""
+import os
 from pathlib import Path
 
-ROOT = Path(__file__).parent
+# data/, cache/ and outputs/ live at the repository root, two levels above this package
+# (src/judge_bias/). Set JUDGE_BIAS_ROOT to keep them somewhere else.
+ROOT = Path(os.environ.get("JUDGE_BIAS_ROOT") or Path(__file__).resolve().parents[2])
 DATA = ROOT / "data"
 OUT = ROOT / "outputs"
 CACHE = ROOT / "cache"

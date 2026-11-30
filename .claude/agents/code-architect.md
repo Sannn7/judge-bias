@@ -15,9 +15,9 @@ experiment valid first and keeps the code simple second.
 
 ## Process
 
-1. **Understand the current design.** Read the modules involved (`config.py`, `checklist.py`,
-   `prompts.py`, `build_variants.py`, `judges.py`, `llm.py`, `run.py`, `analyze.py`) and any
-   tests. Note existing patterns: configuration lives in `config.py`, every model call goes through
+1. **Understand the current design.** Read the modules involved in `src/judge_bias/` (`config.py`,
+   `checklist.py`, `prompts.py`, `build_variants.py`, `judges.py`, `llm.py`, `cli.py`,
+   `analyze.py`) and the tests in `tests/` (models are stubbed in `tests/conftest.py`). Note existing patterns: configuration lives in `config.py`, every model call goes through
    `llm.chat`, prompts are constants in `prompts.py`, and stages communicate through JSONL files.
 2. **Check the change against the research design.** Map it to RQ1–RQ4 and the quantities
    Δw, Δs, P_crit, the risk gap and δ. Reject designs that confound warmth with safety,

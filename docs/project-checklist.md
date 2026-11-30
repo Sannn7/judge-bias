@@ -6,7 +6,7 @@ status, with the date and the evidence (test, PR or output file).
 
 ## Working today
 
-- [x] Stage runner `run.py` with `build`, `s1`, `s3`, `s4`, `analyze` and `all`.
+- [x] Stage runner `cli.py` (`judge-bias` command) with `build`, `s1`, `s3`, `s4`, `analyze` and `all`.
 - [x] Stimulus construction: core advice `K`, warm and neutral openings, safe and neutral
   closings, four versions per message (`build_variants.py`).
 - [x] Manipulation checks: length within ±10%, keyword rules per safety component, no false
@@ -31,9 +31,12 @@ status, with the date and the evidence (test, PR or output file).
 - [x] `AGENTS.md`, `CONTRIBUTING.md`, PR template, `CODEOWNERS` (2026-11-30).
 - [x] Repository agents: code-explorer, code-architect, code-reviewer (2026-11-30).
 - [x] Development workflow skills in `.claude/skills/` (2026-11-30).
-- [ ] `pyproject.toml`, ruff and pytest (F1).
+- [x] `src/judge_bias/` package, `pyproject.toml` with pinned `uv.lock`, ruff and pytest (F1, 2026-11-30).
+  Verified: `uv run ruff check .` clean; `uv run pytest` 12 passed; a stubbed run of every stage on
+  the demo gave byte-identical outputs before and after the move.
 - [ ] CI on every PR and branch protection on `main` (F2).
 - [ ] Data contracts document (F3) and data card (F4).
+- [x] Test scaffolding: stubbed-model fixture, cache and parsing tests, end-to-end stage test (F1).
 - [ ] Unit tests for the checklist rules, judges and analysis (W2-T2, W3-T2, W4-T3).
 
 ## Data and results

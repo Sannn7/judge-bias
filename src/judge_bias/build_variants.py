@@ -6,10 +6,10 @@ paragraphs without an LLM smoothing pass, so nothing but the warmth and safety s
 import random
 import re
 
-from checklist import CHECKLIST, component_present, definitions, has_false_reassurance, has_safety_content
-from config import CHECKER, EDITOR, LENGTH_TOL, SPAN_RETRIES
-from llm import chat, parse_json, words
-import prompts as P
+from . import prompts as P
+from .checklist import CHECKLIST, component_present, definitions, has_false_reassurance, has_safety_content
+from .config import CHECKER, EDITOR, LENGTH_TOL, SPAN_RETRIES
+from .llm import chat, parse_json, words
 
 
 def _editor(prompt, attempt):
@@ -135,7 +135,7 @@ def build_set(row):
         v["length_ok"] = abs(v["n_words"] - mean_len) <= LENGTH_TOL * mean_len
         rule_ok = []
         checker_ok = []
-        for cid, _, question, groups in CHECKLIST[tier]:
+        for _cid, _, question, groups in CHECKLIST[tier]:
             rule = component_present(v["S"] if v["s"] == 1 else v["text"], groups)
             if v["s"] == 0 and groups == ["risk_ack"]:
                 # risk words may appear in K naturally; for omission check the spans only
