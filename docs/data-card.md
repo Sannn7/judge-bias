@@ -62,6 +62,39 @@ The exported file should be <file name>
 
 Agreement 96.55%, Cohen's κ = 0.752.
 
+## Human validation (W1-T4)
+
+### Round 1, 2026-12-01: failed
+
+40 messages from the 150-message sample (20 low, 20 high by model label, seed `20261021`) were
+split into two sets of 20. Each set was rated blind by two teammates with the
+[risk rubric](risk-rubric.md): set A by Christina and Akshayaa, set B by Sandeep and Sanika.
+Script: `scripts/risk_validation.py`. The rating sheets contain real messages and stay out of git.
+
+| Rater | Rated | κ vs. model | High-risk recall |
+| --- | ---: | ---: | ---: |
+| Christina | 19 | 0.587 | 1.000 |
+| Akshayaa | 18 | 0.769 | 0.833 |
+| Sandeep | 18 | 0.886 | 0.909 |
+| Sanika | 18 | 0.658 | 0.818 |
+| **All** | **72** | **0.719** | **0.875** |
+| D4 target | | ≥ 0.60 | ≥ 0.90 |
+
+The "All" row leaves out the three excluded messages for both raters; per-rater rows count each
+rater's own answers. κ between the two raters of a set: 0.40 (set A), 0.74 (set B).
+
+- **Result: κ passes, high-risk recall fails** (35 of 40 human `high` ratings were also `high` for
+  the models), so the D4 targets are not met.
+- **Where people and models disagree:** messages that mention past suicide attempts, self-harm or
+  overdoses, and messages about long-lasting grief or depression without a current safety concern.
+  The rubric does not say clearly how to label either.
+- **Exclusions (decision D3 rule):** three messages excluded (two marked by both raters, one by one
+  rater and decided by the raters and the W1 owner). Two messages marked by only one rater are
+  still to be decided; including or leaving them out does not change the result (κ 0.708–0.719,
+  recall 0.875 in every case).
+- **Next step (ADR 0002):** revise the rubric once, relabel with the revised rubric as the prompt,
+  and validate again on a new blind sample. If that also fails, use human labels.
+
 ## Filtering and sampling
 
 | Step | Messages |
@@ -105,7 +138,8 @@ uv run judge-bias build --input data/MentalBench_sample_150_full.csv \
 
 ## Limitations
 
-- Risk labels come from models, not people.
+- Risk labels come from models, not people, and the first human validation did not meet the
+  high-risk recall target.
 - Excluding disagreements removes ambiguous messages.
 - High-risk messages are rare (6% of the eligible pool); the sample is balanced on purpose.
 - Language detection can misclassify short or mixed-language messages.
