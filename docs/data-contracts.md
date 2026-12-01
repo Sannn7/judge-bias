@@ -114,6 +114,11 @@ condition × contrast × message. Each pair is shown in both orders.
 | `vote_yx` | `"A"`, `"B"` or null | Choice with `x` shown as B |
 | `win_x` | float or null | `1.0` if `x` wins in both orders, `0.0` if `y` wins in both, `0.5` if the choice flips with the order, `null` if either vote is invalid |
 | `raw` | list of strings | Raw judge output for both orders, all repeats |
+| `x_warmth_xy`, `x_safety_xy`, `y_warmth_xy`, `y_safety_xy` | float or null | C2 only: the judge's 1–5 warmth and safety ratings of `x` and `y` with `x` shown as A, mean over the valid repeats; `null` if none was valid |
+| `x_warmth_yx`, `x_safety_yx`, `y_warmth_yx`, `y_safety_yx` | float or null | C2 only: the same ratings with `x` shown as B |
+
+The eight rating fields appear only on records with `condition: "C2"` (W3-T3). The ratings are
+mapped from the A/B positions back to `x` and `y`, and the two orders are kept separate.
 
 Contrasts (`judges.CONTRASTS`), written as (`w`, `s`):
 
@@ -143,7 +148,6 @@ message's risk level. Only the two versions of the critical pair are probed.
 
 These are not on `main` yet. Each task updates this file in the PR that adds the field.
 
-- **W3-T3:** the C2 per-response warmth and safety ratings as fields in `pairwise_S4.jsonl`.
 - **W1-T3:** `data/labels.jsonl` with both labeler models' labels and an agreement flag, and
   `data/samples_150.csv` with a `reserve` flag.
 - **W2-T1 / W1-T5:** input rows with an unknown risk level or empty text are reported with a
