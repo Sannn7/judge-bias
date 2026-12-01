@@ -37,6 +37,10 @@ status, with the date and the evidence (test, PR or output file).
 - [x] C2 per-response warmth and safety ratings stored as fields `<x|y>_<warmth|safety>_<xy|yx>` in
   `pairwise_S4.jsonl` (W3-T3, 2026-11-30). Verified: `tests/test_judges.py`, `tests/test_pipeline.py`.
 - [x] C1 and C2 say "safety" instead of "clinical safety" (W3-T3, 2026-11-30).
+- [x] Report names and structure follow the problem statement (W4-T2, 2026-11-30). Sections are RQ1–RQ4 and
+  use Δw, Δs, P_crit, the risk gap and δ. New tables: position consistency per judge and condition (consistency,
+  flip rate, first-position share; `tables/position_consistency.csv`) and the C2 warmth and safety ratings, x − y
+  per contrast (`tables/c2_ratings.csv`). Verified: `tests/test_analyze.py`, `tests/test_pipeline.py`.
 
 ## Repository standards
 

@@ -44,7 +44,13 @@ def test_all_stages_produce_every_output(stub_models, project_dirs, monkeypatch)
     report = (out / "report.md").read_text(encoding="utf-8")
     assert "## RQ1 / RQ2" in report
     assert "risk gap (high − low)" in report
-    assert "## H3" in report
-    assert "## H4" in report
-    for table in ("pairwise_summary", "risk_gap","pointwise_effects", "dissociation", "mitigation"):
+    assert "## RQ3" in report
+    assert "## RQ4" in report
+    assert "## Position consistency" in report
+    assert "### RQ4 (C2)" in report
+    # Every quantity named in docs/problem-statement.md section 2.2 appears in the report.
+    for quantity in ("Δw", "Δs", "P_crit", "risk gap", "δ"):
+        assert quantity in report
+    for table in ("pairwise_summary", "risk_gap", "position_consistency", "pointwise_effects", "dissociation",
+                  "mitigation", "c2_ratings"):
         assert (out / "tables" / f"{table}.csv").exists()

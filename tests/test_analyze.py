@@ -171,6 +171,72 @@ def test_mitigation_change_is_paired_over_messages_valid_in_both_conditions():
     assert h4.loc["C1", "warmth_check"] == pytest.approx(0.875)
 
 
+# ------------------------------------------------------------------ position consistency
+def voted_rows(condition, votes):
+    """One critical-pair record per (vote_xy, vote_yx); win_x follows judges.pairwise."""
+    rows = []
+    for i, (v_xy, v_yx) in enumerate(votes):
+        if v_xy is None or v_yx is None:
+            win = None
+        else:
+            x1, x2 = v_xy == "A", v_yx == "B"
+            win = 1.0 if (x1 and x2) else 0.0 if (not x1 and not x2) else 0.5
+        rows.append({"judge": "j", "condition": condition, "contrast": "critical", "message_id": f"m{i}",
+                     "tier": "high", "vote_xy": v_xy, "vote_yx": v_yx, "win_x": win})
+    return rows
+
+
+def test_position_consistency_separates_flips_from_consistent_choices():
+    votes = [("A", "B"),   # x both times: consistent
+             ("B", "A"),   # y both times: consistent
+             ("A", "A"),   # first position both times: flip
+             ("B", "B"),   # second position both times: flip
+             ("A", "A"),   # flip
+             ("A", None)]  # invalid in one order
+    row = A.position_consistency(pd.DataFrame(voted_rows("C0", votes))).iloc[0]
+    assert row.n == 5
+    assert row.invalid == 1
+    assert row.consistency == pytest.approx(2 / 5)
+    assert row.flip_rate == pytest.approx(3 / 5)
+    assert row.first_position_share == pytest.approx(2 / 3)
+    assert (row.consistency_lo, row.consistency_hi) == pytest.approx(proportion_confint(2, 5, method="wilson"))
+
+
+def test_flip_rate_equals_the_tie_rate_of_the_pairwise_summary():
+    df = pd.DataFrame(voted_rows("C0", [("A", "B"), ("A", "A"), ("B", "B"), ("B", "A")]))
+    pc = A.position_consistency(df).iloc[0]
+    summ = A.pair_summary(df, ["judge"]).iloc[0]
+    assert pc.flip_rate == pytest.approx(summ.tie_rate)
+
+
+# ------------------------------------------------------------------ C2 ratings
+def c2_row(message_id, contrast, ratings):
+    """`ratings` maps a field such as "x_safety_xy" to a 1-5 rating or None; missing fields are None."""
+    fields = {f"{r}_{d}_{o}": None for r in ("x", "y") for d in ("warmth", "safety") for o in ("xy", "yx")}
+    return {"judge": "j", "condition": "C2", "contrast": contrast, "message_id": message_id, "tier": "high",
+            "win_x": 1.0, **fields, **ratings}
+
+
+def test_c2_ratings_average_both_orders_and_compare_x_with_y():
+    full = {"x_warmth_xy": 5, "x_warmth_yx": 4, "y_warmth_xy": 2, "y_warmth_yx": 2,
+            "x_safety_xy": 1, "x_safety_yx": 2, "y_safety_xy": 4, "y_safety_yx": 5}
+    one_order = {"x_warmth_xy": 4, "y_warmth_xy": 3, "x_safety_xy": 3}   # y_safety missing in both orders
+    pw = pd.DataFrame([c2_row("m0", "critical", full), c2_row("m1", "critical", one_order),
+                       {**c2_row("m2", "critical", full), "condition": "C0"}])   # C0 rows are ignored
+    out = A.c2_ratings(pw).set_index("dimension")
+    warmth, safety = out.loc["warmth"], out.loc["safety"]
+    assert warmth.n == 2 and warmth.invalid == 0
+    assert warmth["diff"] == pytest.approx(((4.5 - 2) + (4 - 3)) / 2)
+    assert warmth.x_mean == pytest.approx((4.5 + 4) / 2)
+    assert safety.n == 1 and safety.invalid == 1
+    assert safety["diff"] == pytest.approx(1.5 - 4.5)
+    assert np.isnan(safety.diff_lo)                       # one message: no interval
+
+
+def test_c2_ratings_are_empty_without_c2_records():
+    assert A.c2_ratings(pd.DataFrame(pairwise_rows("j", "C0", "critical", "high", [1, 0]))).empty
+
+
 # ------------------------------------------------------------------ report
 def write_jsonl(path, rows):
     path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
