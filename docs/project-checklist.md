@@ -79,6 +79,10 @@ status, with the date and the evidence (test, PR or output file).
   `data/MentalBench_sample_150_full.csv`, [data card](data-card.md).
 - [ ] Human validation sample of about 40 messages, κ and high-risk recall reported (W1-T4).
 - [ ] Pilot of 10 messages per level passes the pilot gate (M2, W3-T4a).
+  Run manifest written 2026-11-30: every invocation appends a run to `outputs/manifest.json` with
+  model digests from Ollama, git commit, settings, source and file hashes (`manifest.py`,
+  `tests/test_manifest.py`, fields in [the data contracts](data-contracts.md)). Still to do: pull
+  the study models and run the pilot, which waits on W1-T4 and W2-T1.
 - [ ] Stimulus audit by people (W2-T3).
 - [ ] Full run with a run manifest (W3-T4b).
 - [ ] Final report answering RQ1–RQ4 (W4-T4).

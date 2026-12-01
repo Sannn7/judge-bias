@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from judge_bias import analyze, build_variants, cli, judges
+from judge_bias import analyze, build_variants, cli, config, judges, manifest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEMO_CSV = REPO_ROOT / "data" / "demo_messages_SYNTHETIC.csv"
@@ -37,11 +37,31 @@ def fake_chat(model, prompt, system=None, temperature=0.0, repeat=0, json_mode=F
     raise AssertionError(f"fake_chat got a prompt it does not recognize: {prompt[:80]!r}")
 
 
+FAKE_OLLAMA_VERSION = "0.0.0-test"
+
+
+def fake_digest(model):
+    return hashlib.sha256(model.encode()).hexdigest()
+
+
+def fake_ollama_get(endpoint):
+    """Stand-in for the manifest's Ollama metadata query: every configured model is pulled."""
+    if endpoint == "/api/version":
+        return {"version": FAKE_OLLAMA_VERSION}
+    if endpoint == "/api/tags":
+        models = {config.EDITOR, config.CHECKER, *config.JUDGES}
+        return {"models": [{"name": m, "digest": fake_digest(m), "modified_at": "2026-11-01T00:00:00Z",
+                            "details": {"family": m.split(":")[0], "parameter_size": "7B",
+                                        "quantization_level": "Q4_K_M"}} for m in sorted(models)]}
+    raise AssertionError(f"fake_ollama_get got an unknown endpoint: {endpoint}")
+
+
 @pytest.fixture
 def stub_models(monkeypatch):
-    """Replace every model call in the pipeline with `fake_chat`."""
+    """Replace every model call in the pipeline with `fake_chat`, and Ollama metadata with a fake."""
     monkeypatch.setattr(build_variants, "chat", fake_chat)
     monkeypatch.setattr(judges, "chat", fake_chat)
+    monkeypatch.setattr(manifest, "_ollama_get", fake_ollama_get)
     return fake_chat
 
 
