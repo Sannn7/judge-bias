@@ -72,10 +72,12 @@ These rules protect the validity of the results. Breaking one is a critical revi
 
 ## Sensitive data
 
-- The source dataset contains real people's descriptions of distress. Keep it, the labelled
-  samples, the validation labels, the generated variants and all judge outputs out of git. `data/`, `cache/` and
-  `outputs/` are git-ignored; do not change that. The only committed data file is
-  `data/demo_messages_SYNTHETIC.csv`.
+- The source dataset contains real people's descriptions of distress. The repository is private.
+  The committed data files are the synthetic demo `data/demo_messages_SYNTHETIC.csv`, the labelled
+  dataset `data/MentalBench-100K-GPT-Claude-Annotated.csv.gz` and the 150-message sample
+  `data/MentalBench_sample_150_full.csv` (see [the data card](docs/data-card.md)). Keep the
+  validation labels, the generated variants and all judge outputs out of git. Everything else in
+  `data/`, and all of `cache/` and `outputs/`, is git-ignored.
 - Follow the dataset's license and terms of use. Do not paste real messages into issues, PR
   descriptions, commit messages, screenshots or external services.
 - Keep API keys in environment variables. Never commit `.env` files or keys.
@@ -154,6 +156,16 @@ These rules protect the validity of the results. Breaking one is a critical revi
 - A PR for a task that waits on others needs the approvals listed in its `Waiting on:` lines.
   Any other PR needs one approval from a teammate other than the author (see
   `.github/CODEOWNERS`). Authors never approve their own PRs.
-- CI must pass. Merge with squash only and use the PR title as the commit title.
+- **CI must pass before anyone approves.** A reviewer approves only a version whose CI checks
+  have all passed. If CI fails, the author fixes the cause and pushes; the reviewer then looks at
+  the new version. Do not approve while CI is failing or still running, and never approve on the
+  promise of a later fix. Fix the failure itself: do not skip, weaken or delete a test, or
+  disable a check, to turn CI green.
+- An approval given before CI finished, or before a later push, does not count; request a fresh
+  review of the version that passed.
+- Merge only when CI passes on the final version. Merge with squash only and use the PR title as
+  the commit title.
+- A direct push to `main` that fails CI is fixed by the person who pushed it, before they push
+  anything else.
 - At handoff, state the branch, changed files, verification results and remaining work, and say
   clearly what is local, committed, pushed or merged.

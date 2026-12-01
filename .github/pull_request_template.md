@@ -36,3 +36,4 @@ Task ID: <!-- e.g. W2-T1 from docs/implementation-plan.md -->
 - [ ] Tests added or updated for changed behavior.
 - [ ] Docs and `docs/project-checklist.md` updated where status changed.
 - [ ] PR title uses `<type>: <specific change>`.
+- [ ] CI passes on the latest commit (reviewers: do not approve until it does).

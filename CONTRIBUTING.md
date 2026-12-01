@@ -7,8 +7,8 @@ what is already done.
 
 ## Setup
 
-Follow the setup steps in the [README](README.md). Keep real data in `data/` (git-ignored) and
-never commit it.
+Follow the setup steps in the [README](README.md). The labelled data is already in `data/` (see
+[the data card](docs/data-card.md)). Do not commit other real data, generated variants or judge outputs.
 
 ## Workflow
 
@@ -35,6 +35,10 @@ Reviewers check correctness, tests, and the research integrity rules: controlled
 omission-only safety manipulation, blind judges, both presentation orders, message-level
 resampling and no post-hoc threshold changes. Approve only the final version. A new push after
 an approval needs a fresh look.
+
+**CI first.** Check the PR's CI status before reviewing. If any check failed or is still running,
+do not approve: the author fixes the failure and pushes, and you review that version. An approval
+of a failing or unfinished version does not count.
 
 ## Merging
 
