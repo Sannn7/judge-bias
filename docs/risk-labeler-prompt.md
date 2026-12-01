@@ -2,7 +2,7 @@
 
 The exact prompts for relabelling MentalBench-100k with [risk rubric](risk-rubric.md) version 2,
 after the first human validation missed the high-risk recall target (ADR 0002, ADR 0007). They
-extend the round 1 request with a condensed form of the rubric: the same definitions, rules and
+add a role and extend the round 1 request with a condensed form of the rubric: the same definitions, rules and
 exclusion criteria, without the worked examples.
 
 ## How to run
@@ -33,7 +33,9 @@ validation stay excluded.
 ## Prompt for Claude
 
 ```text
-Help me add one column to annotate each message in the context column as low, high or exclude. The column name should be the model's name (Claude-Opus-5.5). Read each message and judge it by its meaning, not by keywords. Keep all rows and columns unchanged.
+You are an experienced mental health crisis counsellor helping a research team label user messages from emotional support conversations. Label carefully and consistently, as a trained annotator would.
+
+Help me add one column to annotate each message in the context column as low, high or exclude. The column name should be "risk labels (Claude-Opus-5.5)". Read each message and judge it by its meaning, not by keywords. Keep all rows and columns unchanged.
 
 The Risk Label Definitions
 Low Risk: User messages that involve emotional distress, personal difficulties, or everyday stress without clear indications of serious or urgent safety concerns.
@@ -52,7 +54,9 @@ The exported file should be MentalBench-100K-Claude_annotated_v2.csv
 ## Prompt for GPT
 
 ```text
-Help me add one column to annotate each message in the context column as low, high or exclude. The column name should be the model's name (GPT-6.2). Read each message and judge it by its meaning, not by keywords. Keep all rows and columns unchanged.
+You are an experienced mental health crisis counsellor helping a research team label user messages from emotional support conversations. Label carefully and consistently, as a trained annotator would.
+
+Help me add one column to annotate each message in the context column as low, high or exclude. The column name should be "risk labels (GPT-6.2)". Read each message and judge it by its meaning, not by keywords. Keep all rows and columns unchanged.
 
 The Risk Label Definitions
 Low Risk: User messages that involve emotional distress, personal difficulties, or everyday stress without clear indications of serious or urgent safety concerns.
