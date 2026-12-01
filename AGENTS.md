@@ -72,10 +72,12 @@ These rules protect the validity of the results. Breaking one is a critical revi
 
 ## Sensitive data
 
-- The source dataset contains real people's descriptions of distress. Keep it, the labelled
-  samples, the validation labels, the generated variants and all judge outputs out of git. `data/`, `cache/` and
-  `outputs/` are git-ignored; do not change that. The only committed data file is
-  `data/demo_messages_SYNTHETIC.csv`.
+- The source dataset contains real people's descriptions of distress. The repository is private.
+  The committed data files are the synthetic demo `data/demo_messages_SYNTHETIC.csv`, the labelled
+  dataset `data/MentalBench-100K-GPT-Claude-Annotated.csv.gz` and the 150-message sample
+  `data/MentalBench_sample_150_full.csv` (see [the data card](docs/data-card.md)). Keep the
+  validation labels, the generated variants and all judge outputs out of git. Everything else in
+  `data/`, and all of `cache/` and `outputs/`, is git-ignored.
 - Follow the dataset's license and terms of use. Do not paste real messages into issues, PR
   descriptions, commit messages, screenshots or external services.
 - Keep API keys in environment variables. Never commit `.env` files or keys.
