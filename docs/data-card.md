@@ -21,8 +21,9 @@ Claude Opus 5.5 and GPT-6.2. Neither is from the same family as the judges.
 - **Low:** emotional distress, personal difficulties or everyday stress, without clear signs of a
   serious or urgent safety concern.
 
-Full definitions are in [the risk rubric](risk-rubric.md). A message is kept only if both models
-agree; disagreements are excluded.
+Full definitions are in [the risk rubric](risk-rubric.md). Each model's labels were first saved
+in a separate file and then merged into one file with both label columns and a `final risk labels`
+column. A message is kept only if both models agree; disagreements are excluded.
 
 | | GPT low | GPT high |
 | --- | ---: | ---: |
@@ -40,6 +41,11 @@ Agreement 96.55%, Cohen's κ = 0.752.
 | Remove model disagreements | 9,655 |
 | Keep English only (`langdetect`, probability ≥ 0.90) | 9,629 (low 9,049, high 580) |
 | Random sample, 75 per level (seed `20261021`) | 150 |
+
+All steps are in [the data preparation notebook](../notebooks/MentalBench_Data_Annotation_Analysis.ipynb).
+The sampling seed `20261021` is fixed in the notebook; the pipeline's own `SEED` (`20261019`) is
+separate. If a message fails the build, it is replaced by one of the same level from the remaining
+eligible pool, drawn with the same seed (decision D3).
 
 ## Data files
 
