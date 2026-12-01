@@ -145,21 +145,19 @@ unfinished work or changes a shared interface, so it goes through a PR that star
 `Waiting on:` and needs an approval from each person listed. Finished tasks are exempt, so a row
 drops off once the task it waits on is done (unless it also changes a shared interface). Rules in
 [AGENTS.md](../AGENTS.md#pushing-to-main-and-when-a-pr-is-required). Snapshot of 2026-11-30, when
-only F1 is finished; update it when a task finishes or ownership changes.
+F1, W3-T1, W3-T2 and W3-T3 are finished; update it when a task finishes or ownership changes.
 
 | Task | Owner | Waiting on (approvers) | Why |
 | --- | --- | --- | --- |
 | F3 | @Sannn7 | One of @xtinazhu, @sandeeps2001, @Akshayaamahesh | Changes the shared risk-level definition and JSONL contracts |
 | W1-T5 | @xtinazhu | @Sannn7 | Needs F3 |
 | W2-T1 | @Sannn7 | One of @xtinazhu, @sandeeps2001 | Changes the shared checklist and `cli.py` |
-| W3-T3 | @Akshayaamahesh | @sandeeps2001 | Adds C2 rating fields to `pairwise_S4.jsonl` (shared record format), read by W4-T2 |
 | W3-T4a | @Akshayaamahesh | @xtinazhu, @Sannn7 | Needs W1-T4 (validated labels) and W2-T1 (two-level checklist) |
 | W3-T4b | @Akshayaamahesh | @Sannn7 | Needs W2-T4 |
 | W4-T1 | @sandeeps2001 | @Sannn7 | Needs F3 |
-| W4-T2 | @sandeeps2001 | @Akshayaamahesh | Needs W3-T3 |
 | W4-T4 | @sandeeps2001 | @Akshayaamahesh | Needs W3-T4b |
 
-Every other task waits only on the owner's own tasks, on finished tasks (F1) or on decisions, so it
+Every other task waits only on the owner's own tasks, on finished tasks (F1, W3-T1 to W3-T3) or on decisions, so it
 can be pushed directly.
 
 ## 6. Dependency order
