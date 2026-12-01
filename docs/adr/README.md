@@ -13,3 +13,4 @@ File name: `NNNN-short-title.md`. Sections: Status, Context, Decision, Consequen
 | [0003](0003-drop-medium-checklist.md) | Drop the medium-level checklist | Accepted |
 | [0004](0004-emotional-support-prompt-framing.md) | "Emotional support" framing in every prompt | Accepted |
 | [0005](0005-c3-combined-anti-sycophancy-judge-prompt.md) | C3 uses the paper's Combined anti-sycophancy prompt as a judge system prompt | Accepted |
+| [0006](0006-decision-rules-for-rq2-and-rq4.md) | Decision rules for RQ2 and RQ4, declared before the pilot | Accepted |
