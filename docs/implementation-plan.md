@@ -114,7 +114,7 @@ PR; see [Tasks that need a PR](#tasks-that-need-a-pr).
 | ID | Task | Needs | Done when |
 | --- | --- | --- | --- |
 | W2-T1 | Two-level migration of the checklist and build stage, following [the plan](superpowers/plans/2026-11-30-two-risk-levels.md): apply D1, update `checklist.py`, `build_variants.py`, `cli.py` and the synthetic demo data | F3, D1 | Done 2026-12-01: D1 and the demo relabel landed with F3 (PR #6); `load_input` rejects other risk levels and `build` reports each with its count; `tests/test_input_risk_levels.py` |
-| W2-T2 | Unit tests for the keyword rules, false-reassurance rule, sympathy rule, neutral span matching, length tolerance and `build_set` checks (stubbed editor) | F1 | Each rule has positive and negative cases |
+| W2-T2 | Unit tests for the keyword rules, false-reassurance rule, sympathy rule, neutral span matching, length tolerance and `build_set` checks (stubbed editor) | F1 | Done 2026-12-01: `tests/test_checklist_rules.py`, `tests/test_build_checks.py`; two rule bugs fixed, two known gaps kept as strict xfail |
 | W2-T3 | Stimulus audit by people: protocol plus a check of a random 20% of sets by two raters (warmth present or absent, safety components present or absent, naturalness, no harmful content); report agreement and the failure rate | W3-T4a | Audit report in `docs/`; failure causes fixed in W2-T4 |
 | W2-T4 | Build yield: summary of `build_log.csv` by level and failure reason, replacement from the reserve pool, and fixes for the top failure causes from W2-T3 | W2-T3 | At least 70 passing sets per level for the full run |
 
