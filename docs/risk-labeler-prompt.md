@@ -23,10 +23,10 @@ without the worked examples. Why and how the pool was drawn: [ADR 0008](adr/0008
 | Model (as shown in the model picker) | | |
 | Interface | claude.ai, default settings | ChatGPT, default settings |
 | Thinking or reasoning mode on? | | |
-| Dates | | |
-| Batches completed | of 6 | of 6 |
+| Dates | 2026-12-01 | 2026-12-01 |
+| Batches completed | 6 of 6 | 6 of 6 |
 | Code or analysis steps shown? | | |
-| Reruns and errors | | |
+| Reruns and errors | none | none |
 
 ## Combining the labels
 

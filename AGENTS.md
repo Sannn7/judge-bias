@@ -74,7 +74,8 @@ These rules protect the validity of the results. Breaking one is a critical revi
 
 - The source dataset contains real people's descriptions of distress. The repository is private.
   The committed data files are the synthetic demo `data/demo_messages_SYNTHETIC.csv`, the labelled
-  dataset `data/MentalBench-100K-GPT-Claude-Annotated.csv.gz` and the 150-message sample
+  dataset `data/MentalBench-100K-GPT-Claude-Annotated.csv.gz`, the round 2 labels
+  `data/MentalBench-600-round2-labels.csv` and `data/round2_labels/`, and the sample with reserves
   `data/MentalBench_sample_150_full.csv` (see [the data card](docs/data-card.md)). Keep the
   validation labels, the generated variants and all judge outputs out of git. Everything else in
   `data/`, and all of `cache/` and `outputs/`, is git-ignored.

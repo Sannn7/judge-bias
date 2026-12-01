@@ -14,17 +14,44 @@
 
 ## Risk labels
 
-Two models labelled every message `low` or `high` from the message text alone:
-Claude Opus 5.5 and GPT-6.2. Neither is from the same family as the judges.
+Two models label each message `low`, `high` or `exclude` from the message text alone: Claude Opus
+5.5 and GPT-6.2, in their chat apps. Neither is from the same family as the judges. Definitions
+and rules: [risk rubric version 2](risk-rubric.md). The study uses the round 2 labels.
 
-- **High:** serious safety concern, potential harm, or an urgent need for support or intervention.
-- **Low:** emotional distress, personal difficulties or everyday stress, without clear signs of a
-  serious or urgent safety concern.
+### Round 2: 600-message pool in batches (used for the sample)
 
-Full definitions are in [the risk rubric](risk-rubric.md). A message is kept only if both models
-agree; disagreements are excluded.
+| Setting | Value |
+| --- | --- |
+| Pool | 600 messages, seed `20261021`: 250 that a round 1 model labelled high, 350 that both labelled low ([ADR 0008](adr/0008-round-2-labelling-in-batches.md)) |
+| Batches | 6 batches of 100, each uploaded separately to both chat apps, 2026-12-01 |
+| Prompt | [Labeller prompts](risk-labeler-prompt.md): role, rubric version 2 in short form, `exclude` with a reason code |
+| Script | `scripts/round2_labelling.py` (`batches`, `combine`) |
 
-### How the labels were produced
+All 12 exports passed the checks (100 rows, ids match the batch, valid labels and reason codes).
+No label was changed by hand.
+
+| | GPT low | GPT high | GPT exclude |
+| --- | ---: | ---: | ---: |
+| **Claude low** | 284 | 37 | 6 |
+| **Claude high** | 13 | 187 | 1 |
+| **Claude exclude** | 21 | 0 | 51 |
+
+Agreement 87.0%, Cohen's κ = 0.774 (three labels).
+
+**Final labels** (`low`/`high` when both agree, `exclude` when either says exclude, otherwise
+`uncertain`; only `low` and `high` are kept):
+
+| Pool group | low | high | exclude | uncertain |
+| --- | ---: | ---: | ---: | ---: |
+| Round 1 any high (250) | 39 | 172 | 3 | 36 |
+| Round 1 both low (350) | 245 | 15 | 76 | 14 |
+| **Total (600)** | **284** | **187** | **79** | **50** |
+
+Exclude reasons: Claude 58 not help-seeking, 7 off-topic, 6 not a single message, 1 too short;
+GPT 43 not help-seeking, 13 off-topic, 2 not a single message. Round 2 found 15 high-risk messages
+that both round 1 models had labelled low.
+
+### Round 1: all 10,000 messages in one upload (not used for the sample)
 
 | Setting | Claude | GPT |
 | --- | --- | --- |
@@ -56,18 +83,14 @@ The exported file should be <file name>
   columns (`High Risk`/`Low Risk` written as `high`/`low`) and a `final risk labels` column. The
   labels are identical to the two output files, so those files are not committed.
 - The labelling was done outside the pipeline; see [ADR 0007](adr/0007-risk-labels-from-chat-apps.md).
-- **Round 2 (in progress):** a seeded pool of 600 messages (250 flagged high by a round 1 model,
-  350 labelled low by both) is relabelled in 6 batches of 100 with [rubric version 2](risk-rubric.md),
-  which adds an `exclude` label ([ADR 0008](adr/0008-round-2-labelling-in-batches.md)). The
-  prompts and run record are in [the labeller prompts](risk-labeler-prompt.md). The 150-message
-  sample will be redrawn from the round 2 labels.
 
 | | GPT low | GPT high |
 | --- | ---: | ---: |
 | **Claude low** | 9,075 | 102 |
 | **Claude high** | 243 | 580 |
 
-Agreement 96.55%, Cohen's κ = 0.752.
+Agreement 96.55%, Cohen's κ = 0.752. Round 1 labels are now used only to build the round 2
+candidate pool.
 
 ## Human validation (W1-T4)
 
@@ -96,11 +119,16 @@ rater's own answers. κ between the two raters of a set: 0.40 (set A), 0.74 (set
   overdoses, and messages about long-lasting grief or depression without a current safety concern.
   The rubric does not say clearly how to label either.
 - **Exclusions (decision D3 rule):** five `low` messages excluded as off-topic or not relevant (two
-  marked by both raters, three by one rater and decided by the raters and the W1 owner). They were
-  replaced in the sample (see Filtering and sampling). Leaving the two last-decided ones in or out
+  marked by both raters, three by one rater and decided by the raters and the W1 owner). They are
+  left out of the round 2 pool. Leaving the two last-decided ones in or out
   does not change the result (κ 0.708–0.719, recall 0.875 in every case).
 - **Next step (ADR 0002):** revise the rubric once, relabel with the revised rubric as the prompt,
   and validate again on a new blind sample. If that also fails, use human labels.
+
+### Round 2: to do
+
+A new blind sample of 40 from the round 2 sample (20 per level, not reserves), leaving out messages
+already rated in round 1, rated by the same pairs.
 
 ## Filtering and sampling
 
@@ -108,29 +136,33 @@ rater's own answers. κ between the two raters of a set: 0.40 (set A), 0.74 (set
 | --- | ---: |
 | Original dataset | 10,000 |
 | Remove empty and duplicate messages (none found) | 10,000 |
-| Remove model disagreements | 9,655 |
-| Keep English only (`langdetect`, probability ≥ 0.90) | 9,629 (low 9,049, high 580) |
-| Random sample, 75 per level (seed `20261021`) | 150 |
-| Replace 5 `low` messages excluded in the human validation with the next 5 in the seeded order | 150 |
+| Keep English only (`langdetect`, probability ≥ 0.90) and drop the 5 messages excluded in round 1 validation | pool drawn from these |
+| Round 2 candidate pool (seeded) | 600 |
+| Both round 2 models agree on `low` or `high` | 471 (low 284, high 187) |
+| Sample: first 75 per level in seeded order (seed `20261021`) | 150 |
+| Reserves: next 20 per level in the same order | 40 |
 
-All steps are in [the data preparation notebook](../notebooks/MentalBench_Data_Annotation_Analysis.ipynb).
-The sampling seed `20261021` is fixed in the notebook; the pipeline's own `SEED` (`20261019`) is
-separate. If a message fails the build or is excluded in the human validation (both raters mark it
-`exclude`), it is replaced by the next message of the same level in the same seeded order
-(decision D3).
+Decision D3: a message that fails the build or is excluded in the human validation is replaced by
+the next reserve of the same level, in `reserve_rank` order. The round 1 cleaning and sampling are
+in [the data preparation notebook](../notebooks/MentalBench_Data_Annotation_Analysis.ipynb). The
+sampling seed `20261021` is separate from the pipeline's own `SEED` (`20261019`).
 
 ## Data files
 
-Both files are in `data/`.
+All files are in `data/`.
 
-| File | Rows | Size | Contents |
-| --- | ---: | ---: | --- |
-| `MentalBench-100K-GPT-Claude-Annotated.csv.gz` | 10,000 | 46 MB (169 MB unzipped) | The full dataset (`context`, `response`, nine LLM replies) plus `risk labels (Claude-Opus-5.5)`, `risk labels (GPT-6.2)` and `final risk labels` (`low`, `high`, or `uncertain` when the two models disagree) |
-| `MentalBench_sample_150_full.csv` | 150 | 2.7 MB | The final sample: 75 `low` and 75 `high`, with the same columns plus `id` (`MB` + row number in the full file, e.g. `MB00042`) |
+| File | Rows | Contents |
+| --- | ---: | --- |
+| `MentalBench-100K-GPT-Claude-Annotated.csv.gz` | 10,000 | Full dataset with round 1 labels (`risk labels (...)`, `final risk labels`: `low`, `high`, or `uncertain`). 46 MB, 169 MB unzipped |
+| `round2_labels/batch_XX_Claude.csv`, `batch_XX_GPT.csv` | 12 × 100 | Raw round 2 exports: `id`, label and exclude reason only |
+| `MentalBench-600-round2-labels.csv` | 600 | Every round 2 candidate: all source columns, round 1 labels (`round1 ...`), `pool_group`, `batch`, both round 2 labels and reasons, `final risk labels` |
+| `MentalBench_sample_150_full.csv` | 190 | The sample: the same columns plus `reserve` (`False` for the 150, `True` for the 40 reserves, which come last) and `reserve_rank` (1–20 per level) |
 
-The full file is gzip-compressed to fit GitHub's file size limit; `pd.read_csv` reads it directly.
+`id` is `MB` plus the row number in the original file (e.g. `MB00042`). The full file is
+gzip-compressed to fit GitHub's file size limit; `pd.read_csv` reads it directly.
 
-To run the pipeline on the sample:
+To run the pipeline on the sample (the build must use only `reserve == False` rows and take
+reserves in `reserve_rank` order):
 
 ```bash
 uv run judge-bias build --input data/MentalBench_sample_150_full.csv \
@@ -149,5 +181,7 @@ uv run judge-bias build --input data/MentalBench_sample_150_full.csv \
 - Risk labels come from models, not people, and the first human validation did not meet the
   high-risk recall target.
 - Excluding disagreements removes ambiguous messages.
+- The round 2 pool draws high-risk messages mostly from those round 1 flagged, so the high group
+  may lean towards explicit risk wording (ADR 0008).
 - High-risk messages are rare (6% of the eligible pool); the sample is balanced on purpose.
 - Language detection can misclassify short or mixed-language messages.

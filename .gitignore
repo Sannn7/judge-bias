@@ -5,6 +5,8 @@ data/*
 !data/demo_messages_SYNTHETIC.csv
 !data/MentalBench-100K-GPT-Claude-Annotated.csv.gz
 !data/MentalBench_sample_150_full.csv
+!data/MentalBench-600-round2-labels.csv
+!data/round2_labels/
 __pycache__/
 .DS_Store
 .superpowers/

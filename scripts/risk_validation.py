@@ -1,13 +1,15 @@
 """Human validation of the model risk labels (task W1-T4).
 
-    python scripts/risk_validation.py sample   # write the four blind rating sheets
-    python scripts/risk_validation.py score    # compare the filled sheets with the model labels
+    python scripts/risk_validation.py sample --round 2   # write the four blind rating sheets
+    python scripts/risk_validation.py score --round 2    # compare the filled sheets with the model labels
 
 Forty messages are drawn from the 150-message sample, 20 per risk level, and split into two sets
 of 20 (10 low, 10 high each). Each set is rated by two teammates, so every message gets two human
 labels and each person reads 20 messages. The sheets hide the model labels.
 
-Sheets and results contain real messages, so they are written to data/validation/ (git-ignored).
+Only sample rows are drawn (not reserves), and round 2 leaves out the 40 messages already rated in
+round 1. Sheets and results contain real messages, so they are written to data/validation/ (round 1)
+or data/validation/round2/ (git-ignored).
 Targets (decision D4): Cohen's kappa >= 0.60 between model and human labels, high-risk recall >= 0.90.
 """
 
@@ -21,7 +23,13 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE = ROOT / "data" / "MentalBench_sample_150_full.csv"
-OUT = ROOT / "data" / "validation"
+OUT_DIRS = {1: ROOT / "data" / "validation", 2: ROOT / "data" / "validation" / "round2"}
+ROUND1_RATED = frozenset("""
+MB00283 MB00666 MB00782 MB00944 MB01045 MB01126 MB01260 MB01521 MB01804 MB02113 MB02345 MB02384
+MB02388 MB03067 MB03543 MB03575 MB03619 MB03785 MB03830 MB04136 MB04361 MB04862 MB05369 MB05401
+MB05954 MB06552 MB06607 MB07377 MB07409 MB07850 MB07989 MB08071 MB08160 MB08260 MB09499 MB09557
+MB09633 MB09800 MB09878 MB09933
+""".split())
 SEED = 20261021  # same seed as the data preparation notebook
 PER_LEVEL = 20
 LEVELS = ("low", "high")
@@ -32,8 +40,12 @@ KAPPA_TARGET = 0.60
 RECALL_TARGET = 0.90
 
 
-def draw_validation_sample(sample: pd.DataFrame) -> pd.DataFrame:
-    """20 messages per level, split into sets A and B with 10 per level each, rows shuffled."""
+def draw_validation_sample(sample: pd.DataFrame, skip_ids: frozenset[str] = frozenset()) -> pd.DataFrame:
+    """20 messages per level from the non-reserve rows not in skip_ids, split into sets A and B with
+    10 per level each, rows shuffled."""
+    if "reserve" in sample:
+        sample = sample[~sample["reserve"].astype(str).str.lower().eq("true")]
+    sample = sample[~sample["id"].isin(skip_ids)]
     picked = []
     for level in LEVELS:
         rows = sample[sample[MODEL_COL] == level].sample(n=PER_LEVEL, random_state=SEED)
@@ -95,22 +107,22 @@ def between_raters(sheets: dict[str, pd.DataFrame]) -> dict[str, float]:
     return result
 
 
-def cmd_sample() -> None:
-    OUT.mkdir(parents=True, exist_ok=True)
-    chosen = draw_validation_sample(pd.read_csv(SAMPLE))
-    chosen[["id", "set", MODEL_COL]].to_csv(OUT / "key_DO_NOT_SHARE.csv", index=False)
+def cmd_sample(out: Path, skip_ids: frozenset[str]) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    chosen = draw_validation_sample(pd.read_csv(SAMPLE), skip_ids)
+    chosen[["id", "set", MODEL_COL]].to_csv(out / "key_DO_NOT_SHARE.csv", index=False)
     for set_name, raters in RATERS.items():
         part = chosen[chosen["set"] == set_name].assign(risk="", exclude="", exclude_reason="")
         for rater in raters:
-            part[SHEET_COLS].to_csv(OUT / f"sheet_{rater}.csv", index=False)
-    print(f"Wrote {len(chosen)} messages to {OUT}: key_DO_NOT_SHARE.csv and 4 sheets")
+            part[SHEET_COLS].to_csv(out / f"sheet_{rater}.csv", index=False)
+    print(f"Wrote {len(chosen)} messages to {out}: key_DO_NOT_SHARE.csv and 4 sheets")
 
 
-def cmd_score() -> None:
-    key = pd.read_csv(OUT / "key_DO_NOT_SHARE.csv", dtype=str)
-    sheets = {r: read_sheet(OUT / f"sheet_{r}.csv") for pair in RATERS.values() for r in pair}
+def cmd_score(out: Path) -> None:
+    key = pd.read_csv(out / "key_DO_NOT_SHARE.csv", dtype=str)
+    sheets = {r: read_sheet(out / f"sheet_{r}.csv") for pair in RATERS.values() for r in pair}
     table = score(key, sheets)
-    table.to_csv(OUT / "results.csv", index=False)
+    table.to_csv(out / "results.csv", index=False)
     print(table.to_string(index=False, float_format="%.3f"))
     for name, k in between_raters(sheets).items():
         print(f"Kappa between raters, {name}: {k:.3f}")
@@ -123,6 +135,11 @@ def cmd_score() -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=["sample", "score"])
+    parser.add_argument("--round", type=int, choices=sorted(OUT_DIRS), default=2)
     args = parser.parse_args()
-    {"sample": cmd_sample, "score": cmd_score}[args.command]()
+    out = OUT_DIRS[args.round]
+    if args.command == "sample":
+        cmd_sample(out, ROUND1_RATED if args.round == 2 else frozenset())
+    else:
+        cmd_score(out)
     sys.exit(0)

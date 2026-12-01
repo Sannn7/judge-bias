@@ -86,8 +86,8 @@ status, with the date and the evidence (test, PR or output file).
   `data/MentalBench_sample_150_full.csv`, [data card](data-card.md).
 - [ ] Human validation sample of about 40 messages, κ and high-risk recall reported (W1-T4).
   Round 1 (2026-12-01) failed: κ = 0.719 (target ≥ 0.60), high-risk recall = 0.875 (target ≥ 0.90).
-  Next: rubric version 2 (done), relabel a 600-message pool in batches (ADR 0008, in progress),
-  validate again. See the [data card](data-card.md).
+  Next: rubric version 2 (done), relabel a 600-message pool in batches (ADR 0008, done 2026-12-01:
+  agreement 87.0%, κ = 0.774, 187 high and 284 low kept; sample of 150 plus 40 reserves), validate again. See the [data card](data-card.md).
 - [ ] Pilot of 10 messages per level passes the pilot gate (M2, W3-T4a).
   Run manifest written 2026-11-30: every invocation appends a run to `outputs/manifest.json` with
   model digests from Ollama, git commit, settings, source and file hashes (`manifest.py`,

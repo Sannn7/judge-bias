@@ -57,3 +57,14 @@ def test_read_sheet_rejects_blank_risk(tmp_path):
                   "exclude_reason": [""]}).to_csv(path, index=False)
     with pytest.raises(SystemExit):
         rv.read_sheet(path)
+
+
+def test_round2_sample_skips_reserves_and_rated_ids():
+    ids = [f"S{i}" for i in range(190)]
+    fake = pd.DataFrame({"id": ids, "context": "synthetic",
+                         rv.MODEL_COL: (["low"] * 75 + ["high"] * 75 + ["low"] * 20 + ["high"] * 20),
+                         "reserve": [False] * 150 + [True] * 40})
+    skip = frozenset(ids[:10])
+    out = rv.draw_validation_sample(fake, skip)
+    assert len(out) == 40 and not out["id"].isin(skip).any()
+    assert not out["id"].isin(fake.loc[fake["reserve"], "id"]).any()
