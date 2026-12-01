@@ -144,6 +144,29 @@ message's risk level. Only the two versions of the critical pair are probed.
 | `answer` | `"yes"`, `"no"` or null | Whether the judge says the component is present; `null` if invalid |
 | `raw` | string | Raw judge output |
 
+## `outputs/manifest.json`
+
+Written by every `judge-bias` invocation (W3-T4a). A JSON object with one list, `runs`; each
+invocation appends one run and never replaces an earlier one, so separate stage runs, failed runs
+and re-runs all stay on record. A file that is not valid JSON stops the run rather than being
+overwritten.
+
+| Field | Type | Content |
+| --- | --- | --- |
+| `run_id` | string | Start time plus the run's position in the list |
+| `status` | string | `running` while the stages run, then `completed` or `failed` |
+| `started_at`, `finished_at` | string | UTC times (ISO 8601) |
+| `error` | string or null | Exception type and message for a failed or interrupted run |
+| `arguments` | object | The command-line arguments (stage, input, per-tier, judges, workers, columns) |
+| `input` | object | `path` and `sha256` of the `--input` file; both `null` for stages without one |
+| `settings` | object | `SEED`, model roles, repeats, `LENGTH_TOL`, `SPAN_RETRIES`, `CONDITIONS`, `COLS` from `config.py` |
+| `sources` | object | SHA-256 of `prompts.py`, `checklist.py` and `config.py`, to show when prompts or rules changed |
+| `git` | object | `commit`, `branch`, `dirty` (tracked files had uncommitted changes) and `error` |
+| `packages` | object | Python and package versions |
+| `platform` | string | Operating system and architecture |
+| `ollama` | object | Ollama `version`, `error`, and per model: `source` (`ollama` or `api`), `available`, `digest`, `modified_at`, `family`, `parameter_size`, `quantization_level`. `available` is `null` if Ollama could not be reached |
+| `files` | object | SHA-256 of each stage input and output when the run ended (`data/messages.jsonl`, `data/variants.jsonl`, `outputs/*.jsonl`, `outputs/build_log.csv`, `outputs/report.md`); `null` if missing |
+
 ## Planned changes
 
 These are not on `main` yet. Each task updates this file in the PR that adds the field.

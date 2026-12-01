@@ -12,14 +12,15 @@ import json
 import random
 import time
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import pandas as pd
 
-from . import analyze
+from . import analyze, manifest
 from . import judges as J
 from .build_variants import build_set
 from .checklist import CHECKLIST, RISK_LEVELS
-from .config import COLS, CONDITIONS, DATA, JUDGES, OUT, SEED
+from .config import CHECKER, COLS, CONDITIONS, DATA, EDITOR, JUDGES, OUT, SEED
 
 VARIANTS = DATA / "variants.jsonl"
 
@@ -154,6 +155,22 @@ def main():
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
 
+    manifest_path = OUT / "manifest.json"
+    run = manifest.start_run(manifest_path, vars(args), [EDITOR, CHECKER, *args.judges], args.input)
+    try:
+        run_stages(args)
+    except BaseException as e:  # Ctrl-C included: a failed or interrupted run stays on record, then re-raises
+        manifest.finish_run(manifest_path, run, manifest.FAILED, run_files(), error=f"{type(e).__name__}: {e}")
+        raise
+    manifest.finish_run(manifest_path, run, manifest.COMPLETED, run_files())
+
+
+def run_files() -> list[Path]:
+    """Files whose hashes go in the manifest: the stage inputs and every output."""
+    return [DATA / "messages.jsonl", VARIANTS, OUT / "build_log.csv", *sorted(OUT.glob("*.jsonl")), OUT / "report.md"]
+
+
+def run_stages(args: argparse.Namespace) -> None:
     if args.stage in ("build", "all"):
         if not args.input:
             raise SystemExit("--input is required for the build stage")
