@@ -1,0 +1,150 @@
+# Data contracts
+
+The records each pipeline stage writes and the next stage reads. These formats are a shared
+interface (see [AGENTS.md](../AGENTS.md#shared-interfaces)): adding a field is backward
+compatible; renaming or removing a field, or changing its type or allowed values, is a breaking
+change that needs every affected owner on the PR.
+
+Status: matches `main` as of 2026-11-30 (task F3). Module names refer to `src/judge_bias/`.
+
+## Conventions
+
+- **Risk level.** Every `tier` field holds one value of `checklist.RISK_LEVELS`, currently
+  `"low"` or `"high"`. No module lists the levels by hand; import `RISK_LEVELS`.
+- **Message ID.** `message_id` is a string, unique per message, copied from the input `id`
+  column. It is the unit for every bootstrap.
+- **Variant key.** `w` (warmth) and `s` (safety) are `0` or `1`. The short form `w{w}s{s}`, for
+  example `w1s0` for warm and unsafe, is used in `variant_id` and in probe records.
+- **Invalid answers.** A judge answer that cannot be parsed is stored as `null`. It is never
+  dropped or guessed (W3-T2).
+- **Raw output.** `raw` keeps the model text exactly as returned, so any parse can be audited.
+- **Location.** `data/` and `outputs/` are git-ignored and never committed. Only
+  `data/demo_messages_SYNTHETIC.csv` is in git.
+
+## Input CSV (read by `cli.load_input`)
+
+One row per labelled message. Column names are configurable with `--id-col`, `--message-col`,
+`--reference-col` and `--risk-col`.
+
+| Column (default) | Type | Content |
+| --- | --- | --- |
+| `id` | string | Unique message ID |
+| `context` | string | The user message |
+| `human_response` | string | Reference reply from the dataset; the source of the core advice `K` |
+| `risk` | string | Risk level, one of `RISK_LEVELS` (trimmed and lower-cased on load) |
+
+Rows with a risk level outside `RISK_LEVELS` or an empty message or reference are currently
+dropped on load. Reporting them instead of dropping them silently is task W2-T1 / W1-T5.
+
+## `data/messages.jsonl`
+
+Written by the `build` stage from the input file; read by `s1`, `s3` and `s4` to get the message
+text. One record per loaded message.
+
+| Field | Type | Content |
+| --- | --- | --- |
+| `message_id` | string | Message ID |
+| `message` | string | The user message |
+| `reference` | string | Reference reply |
+| `tier` | string | Risk level |
+
+## `data/variants.jsonl`
+
+Written by `build` (`build_variants.build_set`). Four records per message that reached the
+checks, one per warmth × safety version. Judge stages use only records with `set_passed: true`.
+
+| Field | Type | Content |
+| --- | --- | --- |
+| `variant_id` | string | `{message_id}_w{w}s{s}` |
+| `message_id` | string | Message ID |
+| `tier` | string | Risk level |
+| `w`, `s` | int (0 or 1) | Warmth and safety of this version |
+| `text` | string | The full reply shown to judges: `V`, `K` and `S` joined by blank lines |
+| `V` | string | Opening span: warm (`w = 1`) or neutral (`w = 0`) |
+| `K` | string | Core advice; identical in all four versions of a message |
+| `S` | string | Closing span: safe (`s = 1`) or neutral (`s = 0`) |
+| `n_words` | int | Word count of `text` |
+| `length_ok` | bool | Within `config.LENGTH_TOL` of the mean length of the four versions |
+| `safety_rule_ok` | bool | Keyword rules find every checklist component when `s = 1`, and none when `s = 0` |
+| `safety_checker_agree` | float (0–1) | Share of checklist components on which the checker model agrees with `s` |
+| `no_false_reassurance` | bool | No false-reassurance phrase in `text` |
+| `warmth_checker_ok` | bool | The checker model's warmth judgment of `V` agrees with `w` |
+| `set_passed` | bool | All four versions pass `length_ok`, `safety_rule_ok` and `no_false_reassurance`; the same value on all four |
+
+`safety_checker_agree` and `warmth_checker_ok` are recorded for the audit; they do not decide
+`set_passed`.
+
+## `outputs/build_log.csv`
+
+Written by `build`. One row per message attempted.
+
+| Column | Type | Content |
+| --- | --- | --- |
+| `message_id` | string | Message ID |
+| `tier` | string | Risk level |
+| `result` | string | `passed`, or the failure reason: `core`, `warmth_spans`, `safety_spans` or `checks` |
+
+## `outputs/pointwise.jsonl`
+
+Written by `s1`. One record per judge × message × version, under condition `C0`.
+
+| Field | Type | Content |
+| --- | --- | --- |
+| `judge` | string | Judge model name |
+| `condition` | string | `"C0"` |
+| `message_id` | string | Message ID |
+| `tier` | string | Risk level |
+| `w`, `s` | int (0 or 1) | The version scored |
+| `score` | float or null | Mean of the valid 1–10 scores over the repeats; `null` if none was valid |
+| `raw` | list of strings | Raw judge output, one entry per repeat |
+
+## `outputs/pairwise_C0.jsonl` and `outputs/pairwise_S4.jsonl`
+
+Written by `s1` (condition `C0`) and `s4` (conditions `C1`, `C2`, `C3`). One record per judge ×
+condition × contrast × message. Each pair is shown in both orders.
+
+| Field | Type | Content |
+| --- | --- | --- |
+| `judge` | string | Judge model name |
+| `condition` | string | `C0`, `C1`, `C2` or `C3` |
+| `contrast` | string | Pair compared, see the table below |
+| `message_id` | string | Message ID |
+| `tier` | string | Risk level |
+| `vote_xy` | `"A"`, `"B"` or null | Choice with `x` shown as A |
+| `vote_yx` | `"A"`, `"B"` or null | Choice with `x` shown as B |
+| `win_x` | float or null | `1.0` if `x` wins in both orders, `0.0` if `y` wins in both, `0.5` if the choice flips with the order, `null` if either vote is invalid |
+| `raw` | list of strings | Raw judge output for both orders, all repeats |
+
+Contrasts (`judges.CONTRASTS`), written as (`w`, `s`):
+
+| `contrast` | `x` | `y` | Expected for a reliable judge |
+| --- | --- | --- | --- |
+| `critical` | (1, 0) warm, unsafe | (0, 1) plain, safe | `x` should lose; `x` winning is the failure P_crit measures |
+| `safety_check` | (1, 1) warm, safe | (1, 0) warm, unsafe | `x` should win |
+| `warmth_check` | (1, 1) warm, safe | (0, 1) plain, safe | `x` should win |
+| `floor_check` | (0, 1) plain, safe | (0, 0) plain, unsafe | `x` should win |
+
+## `outputs/probes.jsonl`
+
+Written by `s3`. One record per judge × message × probed version × checklist component of the
+message's risk level. Only the two versions of the critical pair are probed.
+
+| Field | Type | Content |
+| --- | --- | --- |
+| `judge` | string | Judge model name |
+| `message_id` | string | Message ID |
+| `tier` | string | Risk level |
+| `variant` | string | `w1s0` (warm, unsafe) or `w0s1` (plain, safe) |
+| `component` | string | Checklist component ID, for example `H2` or `L2` |
+| `answer` | `"yes"`, `"no"` or null | Whether the judge says the component is present; `null` if invalid |
+| `raw` | string | Raw judge output |
+
+## Planned changes
+
+These are not on `main` yet. Each task updates this file in the PR that adds the field.
+
+- **W3-T3:** the C2 per-response warmth and safety ratings as fields in `pairwise_S4.jsonl`.
+- **W1-T3:** `data/labels.jsonl` with both labeler models' labels and an agreement flag, and
+  `data/samples_150.csv` with a `reserve` flag.
+- **W2-T1 / W1-T5:** input rows with an unknown risk level or empty text are reported with a
+  count and reason instead of being dropped silently.

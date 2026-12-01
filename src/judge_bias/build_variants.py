@@ -7,7 +7,14 @@ import random
 import re
 
 from . import prompts as P
-from .checklist import CHECKLIST, component_present, definitions, has_false_reassurance, has_safety_content
+from .checklist import (
+    CHECKLIST,
+    RISK_LEVELS,
+    component_present,
+    definitions,
+    has_false_reassurance,
+    has_safety_content,
+)
 from .config import CHECKER, EDITOR, LENGTH_TOL, SPAN_RETRIES
 from .llm import chat, parse_json, words
 
@@ -156,7 +163,7 @@ def build_set(row):
 def sample_messages(df, per_tier, seed):
     rng = random.Random(seed)
     out = []
-    for tier in ("low", "medium", "high"):
+    for tier in RISK_LEVELS:
         rows = df[df.tier == tier].to_dict("records")
         rng.shuffle(rows)
         out.extend(rows[:per_tier] if per_tier else rows)
