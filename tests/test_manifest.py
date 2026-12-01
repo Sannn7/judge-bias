@@ -1,5 +1,6 @@
 """Run manifest (W3-T4a): every invocation is recorded with model digests, settings and file hashes."""
 import json
+import os
 import sys
 
 import pytest
@@ -134,3 +135,44 @@ def test_the_cli_records_a_failed_run_and_still_raises(stub_models, project_dirs
     (run,) = manifest.load(out / "manifest.json")["runs"]
     assert run["status"] == manifest.FAILED
     assert run["error"] == "RuntimeError: judge crashed"
+
+
+# ------------------------------------------------------------------ interrupted runs
+DEAD_PID = 2 ** 22 + 12345   # above the usual PID limits, so no live process has it
+
+
+def stale_run(run_id, host, pid, status=manifest.RUNNING):
+    return {"run_id": run_id, "status": status, "host": host, "pid": pid, "error": None}
+
+
+def test_a_run_whose_process_is_gone_is_marked_interrupted():
+    m = {"runs": [stale_run("r1", "this-host", DEAD_PID)]}
+    assert manifest.mark_interrupted(m, "this-host") == ["r1"]
+    assert m["runs"][0]["status"] == manifest.INTERRUPTED
+    assert str(DEAD_PID) in m["runs"][0]["error"]
+
+
+def test_live_remote_finished_and_old_runs_are_left_alone():
+    m = {"runs": [stale_run("live", "this-host", os.getpid()),              # still running here
+                  stale_run("remote", "other-host", DEAD_PID),              # another machine
+                  stale_run("done", "this-host", DEAD_PID, manifest.COMPLETED),
+                  {"run_id": "old", "status": manifest.RUNNING}]}           # written before host/pid existed
+    assert manifest.mark_interrupted(m, "this-host") == []
+    assert [r["status"] for r in m["runs"]] == [manifest.RUNNING, manifest.RUNNING, manifest.COMPLETED,
+                                                manifest.RUNNING]
+
+
+def test_start_run_records_host_and_pid_and_marks_a_killed_run(stub_models, tmp_path, monkeypatch):
+    path = tmp_path / "manifest.json"
+    monkeypatch.setattr(manifest.socket, "gethostname", lambda: "this-host")
+    killed = manifest.start_run(path, ARGS, config.JUDGES, None)   # never finished, as after a SIGKILL
+    assert (killed["host"], killed["pid"]) == ("this-host", os.getpid())
+
+    saved = manifest.load(path)
+    saved["runs"][0]["pid"] = DEAD_PID   # its process is gone now
+    path.write_text(json.dumps(saved))
+
+    manifest.start_run(path, ARGS, config.JUDGES, None)
+    first, second = manifest.load(path)["runs"]
+    assert first["status"] == manifest.INTERRUPTED
+    assert second["status"] == manifest.RUNNING

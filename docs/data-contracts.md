@@ -154,7 +154,8 @@ overwritten.
 | Field | Type | Content |
 | --- | --- | --- |
 | `run_id` | string | Start time plus the run's position in the list |
-| `status` | string | `running` while the stages run, then `completed` or `failed` |
+| `status` | string | `running` while the stages run, then `completed` or `failed`. A run killed outright (for example SIGKILL or a dropped Colab runtime) cannot record its end; the next run on the same host marks it `interrupted` once its process is gone |
+| `host`, `pid` | string, int | Machine and process that ran it, used to detect interrupted runs |
 | `started_at`, `finished_at` | string | UTC times (ISO 8601) |
 | `error` | string or null | Exception type and message for a failed or interrupted run |
 | `arguments` | object | The command-line arguments (stage, input, per-tier, judges, workers, columns) |

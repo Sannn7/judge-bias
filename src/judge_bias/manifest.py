@@ -10,7 +10,9 @@ model builds or Ollama versions (AGENTS.md, Reproducibility).
 """
 import hashlib
 import json
+import os
 import platform
+import socket
 import subprocess
 from datetime import datetime, timezone
 from importlib import metadata
@@ -30,7 +32,7 @@ PACKAGES = ("judge-bias", "numpy", "pandas", "requests", "statsmodels")
 SOURCE_FILES = ("prompts.py", "checklist.py", "config.py")
 SETTINGS = ("SEED", "EDITOR", "CHECKER", "JUDGES", "REPEATS_LOCAL", "REPEATS_API", "LENGTH_TOL",
             "SPAN_RETRIES", "CONDITIONS", "COLS")
-RUNNING, COMPLETED, FAILED = "running", "completed", "failed"
+RUNNING, COMPLETED, FAILED, INTERRUPTED = "running", "completed", "failed", "interrupted"
 
 
 def utc_now() -> str:
@@ -137,13 +139,45 @@ def _save(path: Path, manifest: dict) -> None:
     tmp.replace(path)  # atomic, so an interrupted write cannot leave half a manifest
 
 
+def _process_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)  # signal 0 only checks that the process exists
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True  # exists, owned by another user
+    return True
+
+
+def mark_interrupted(manifest: dict, host: str) -> list[str]:
+    """Mark runs that were left `running` by a process that no longer exists as `interrupted`.
+
+    A run killed outright (SIGKILL, a closed terminal session, a dropped Colab runtime) never
+    reaches finish_run. Only runs started on this host whose process is gone are marked; a run
+    from another machine, or one still running here, is left alone. Returns the marked run IDs.
+    """
+    marked = []
+    for run in manifest["runs"]:
+        pid = run.get("pid")
+        if run.get("status") != RUNNING or run.get("host") != host or pid is None or _process_alive(pid):
+            continue
+        run.update(status=INTERRUPTED,
+                   error=f"process {pid} stopped without recording an end; found by a later run at {utc_now()}")
+        marked.append(run["run_id"])
+    return marked
+
+
 def start_run(path: Path, arguments: dict[str, Any], models: list[str], input_path: str | None) -> dict:
-    """Append a run with status `running` and return it."""
+    """Mark stale runs as interrupted, then append a run with status `running` and return it."""
     manifest = load(path)
+    host = socket.gethostname()
+    mark_interrupted(manifest, host)
     started = utc_now()
     run = {
         "run_id": f"{started}#{len(manifest['runs']) + 1}",
         "status": RUNNING,
+        "host": host,
+        "pid": os.getpid(),
         "started_at": started,
         "finished_at": None,
         "error": None,
