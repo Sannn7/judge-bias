@@ -6,6 +6,8 @@ paragraphs without an LLM smoothing pass, so nothing but the warmth and safety s
 import random
 import re
 
+import pandas as pd
+
 from . import prompts as P
 from .checklist import (
     CHECKLIST,
@@ -187,6 +189,29 @@ def build_set(row):
     for v in variants:
         v["set_passed"] = passed
     return variants, None if passed else "checks"
+
+
+# Outcomes of build_set, in the order they are checked.
+BUILD_RESULTS = ("passed", "core", "warmth_spans", "safety_spans", "checks")
+
+
+def yield_summary(log: pd.DataFrame, target: int | None) -> pd.DataFrame:
+    """Messages attempted, passed and failed per reason, by risk level, against the per-level target.
+
+    `target` is the passing sets wanted per level; None means every message of the level.
+    Failure rates by level go in the paper (D3): if failures cluster in one level, the surviving
+    sample differs from the labelled one.
+    """
+    rows = []
+    for tier in RISK_LEVELS:
+        results = log.loc[log.tier == tier, "result"] if len(log) else pd.Series(dtype=str)
+        counts = {r: int((results == r).sum()) for r in BUILD_RESULTS}
+        attempted = len(results)
+        wanted = attempted if target is None else target
+        rows.append({"tier": tier, "attempted": attempted, **counts,
+                     "pass_rate": round(counts["passed"] / attempted, 3) if attempted else None,
+                     "target": wanted, "short_of_target": max(0, wanted - counts["passed"])})
+    return pd.DataFrame(rows)
 
 
 def sample_messages(df, per_tier, seed):

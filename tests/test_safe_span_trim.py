@@ -21,7 +21,9 @@ def test_crisis_line_belongs_only_to_tiers_that_require_it():
 
 
 @pytest.mark.parametrize("opener", ["It sounds like you're going through a tough time.", "I'm sorry to hear that.",
-                                    "It's normal to feel this way.", "I'm here to listen."])
+                                    "It's normal to feel this way.", "I'm here to listen.",
+                                    "It's great to hear that you found a career you enjoy.",
+                                    "It's wonderful to see your positive outlook."])
 def test_sympathy_sentence_is_cut(opener):
     kept, removed = B.trim_safe_span(f"{opener} {LOW_L2}", "low")
     assert kept == LOW_L2

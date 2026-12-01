@@ -18,7 +18,7 @@ import pandas as pd
 
 from . import analyze, manifest
 from . import judges as J
-from .build_variants import build_set
+from .build_variants import build_set, yield_summary
 from .checklist import CHECKLIST, RISK_LEVELS
 from .config import CHECKER, COLS, CONDITIONS, DATA, EDITOR, JUDGES, OUT, SEED
 
@@ -99,6 +99,9 @@ def stage_build(args):
         print(f"  {tier}: {done}/{target} sets passed")
     write_jsonl(VARIANTS, variants)
     pd.DataFrame(log).to_csv(OUT / "build_log.csv", index=False)
+    summary = yield_summary(pd.DataFrame(log), args.per_tier or None)
+    summary.to_csv(OUT / "build_yield.csv", index=False)
+    print(summary.to_string(index=False))
     print(f"Saved {len(variants)} variants to {VARIANTS}")
 
 

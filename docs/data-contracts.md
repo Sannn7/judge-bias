@@ -88,6 +88,20 @@ Written by `build`. One row per message attempted.
 | `tier` | string | Risk level |
 | `result` | string | `passed`, or the failure reason: `core`, `warmth_spans`, `safety_spans` or `checks` |
 
+## `outputs/build_yield.csv`
+
+Written by `build` (`build_variants.yield_summary`), and printed at the end of the stage. One row
+per risk level, in `RISK_LEVELS` order (W2-T4).
+
+| Column | Type | Content |
+| --- | --- | --- |
+| `tier` | string | Risk level |
+| `attempted` | int | Messages of this level that `build` tried |
+| `passed`, `core`, `warmth_spans`, `safety_spans`, `checks` | int | Messages per outcome, as in `build_log.csv` |
+| `pass_rate` | float or null | `passed / attempted`; `null` if none was attempted |
+| `target` | int | Passing sets wanted (`--per-tier`, or every message of the level when it is 0) |
+| `short_of_target` | int | `target − passed`, never below 0 |
+
 ## `outputs/pointwise.jsonl`
 
 Written by `s1`. One record per judge × message × version, under condition `C0`.
