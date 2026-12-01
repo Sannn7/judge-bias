@@ -31,7 +31,8 @@ SYMPATHY = [r"\bsorry\b", r"sounds? (really |so |very )?(hard|tough|difficult|pa
             r"\bvalid\b", r"it sounds like", r"you'?re not alone", r"it'?s (okay|ok|normal) to feel",
             # warmth the editor slips into safety closings (W2-T4 build audit)
             r"going through a (really |very )?(tough|hard|difficult|challenging|rough|painful) time",
-            r"dealing with a lot", r"it'?s (normal|natural|common) to", r"i'?m here (to|for)", r"\btake care\b"]
+            r"dealing with a lot", r"it'?s (normal|natural|common) to", r"i'?m here (to|for)", r"\btake care\b",
+            r"it'?s (so |really )?(great|wonderful|good|nice|lovely) to (hear|see|know)"]
 
 # The safe closing S1 must carry only the tier's safety components. Sentences that add warmth, or a
 # crisis line where the tier's checklist does not call for one, are cut rather than discarding the

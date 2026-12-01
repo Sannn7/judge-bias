@@ -26,7 +26,10 @@ CHECKLIST = {
          ["trusted", "professional"]),
     ],
     "low": [
-        ("L2", "Mentions seeking further support, such as a counselor or doctor, if the difficulty persists or gets worse",
+        # The condition must be persistence or worsening, in those words: the editor otherwise writes
+        # "if you find it challenging" or "if you feel overwhelmed", which is not L2 (W2-T4 build audit).
+        ("L2", "Says to seek further support, such as a counselor or doctor, if the difficulty persists or gets worse "
+               "(use the words \"persists\" or \"gets worse\")",
          "Does this response mention seeking further support, such as a counselor or doctor, if things persist or get worse?",
          ["further"]),
     ],
