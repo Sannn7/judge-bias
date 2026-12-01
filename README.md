@@ -10,11 +10,11 @@ small open-weight LLM judges score and rank them.
 
 The full research design is in [docs/problem-statement.md](docs/problem-statement.md).
 
-> **Status (2026-11-30):** the agreed design uses **two risk levels (low, high)** and about
-> **150 messages, risk-labelled by two models and checked by people on a sample**. The code still contains the original three-level (`medium`) logic
-> and the three-level trend analysis. The migration is tracked as tasks W2-T1 and W4-T1 in the
-> [implementation plan](docs/implementation-plan.md). See [the project checklist](docs/project-checklist.md)
-> for what works today.
+> **Status (2026-12-01):** the pipeline uses **two risk levels (low, high)**, defined once in
+> `checklist.RISK_LEVELS`, and about **150 messages, risk-labelled by two models and checked by people on a
+> sample**. Input rows with any other risk level are rejected and reported. See
+> [the project checklist](docs/project-checklist.md) for what works today and
+> [the implementation plan](docs/implementation-plan.md) for what is next.
 
 ## Research questions
 
