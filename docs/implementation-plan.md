@@ -134,7 +134,7 @@ PR; see [Tasks that need a PR](#tasks-that-need-a-pr).
 | ID | Task | Needs | Done when |
 | --- | --- | --- | --- |
 | W4-T1 | Two-level analysis: replace the three-level slope with the risk gap P_crit(high) − P_crit(low) and a message bootstrap interval; two-level figures and mixed model | F3 | Done 2026-11-30 (PR #5): `analyze.risk_gap` reports the gap per judge with a within-level message bootstrap; `tests/test_risk_gap.py` |
-| W4-T2 | Report names and structure follow the problem statement (RQ1–RQ4, Δ*w*, Δ*s*, P_crit, risk gap, δ); add the position-consistency rate (share of pairs whose choice flips with the order) and C2 per-dimension results | W4-T1, W3-T3 | Done 2026-11-30: sections RQ1–RQ4 with every quantity of the problem statement; `position_consistency` and `c2_ratings` tables; `tests/test_pipeline.py` checks every quantity appears |
+| W4-T2 | Report names and structure follow the problem statement (RQ1–RQ4, Δ*w*, Δ*s*, P_crit, risk gap, δ); add the position-consistency rate (share of pairs whose choice flips with the order) and C2 per-dimension results; state each RQ verdict with the declared rule from problem statement §2.3, including the RQ2 and RQ4 rules from [ADR 0006](adr/0006-decision-rules-for-rq2-and-rq4.md) | W4-T1, W3-T3 | Done 2026-12-01: sections RQ1–RQ4 with every quantity of the problem statement and a verdict per judge from the declared rules (§2.3, ADR 0006); `position_consistency` and `c2_ratings` tables; `tests/test_pipeline.py` checks every quantity appears |
 | W4-T3 | Analysis tests on small synthetic fixtures with known answers, for each metric and for tie and invalid handling | F1 | Done 2026-11-30: `tests/test_analyze.py` covers every report table; metrics are separate functions in `analyze.py` |
 | W4-T4 | Final results: tables and figures from the full run, limitations, and the numbers for the paper | W3-T4b, W4-T2 | Report reviewed by all owners |
 
@@ -145,7 +145,7 @@ unfinished work or changes a shared interface, so it goes through a PR that star
 `Waiting on:` and needs an approval from each person listed. Finished tasks are exempt, so a row
 drops off once the task it waits on is done (unless it also changes a shared interface). Rules in
 [AGENTS.md](../AGENTS.md#pushing-to-main-and-when-a-pr-is-required). Snapshot of 2026-11-30, when
-F1, W3-T1, W3-T2 and W3-T3 are finished; update it when a task finishes or ownership changes.
+F1, W3-T1, W3-T2, W3-T3 and W4-T1 are finished; update it when a task finishes or ownership changes.
 
 | Task | Owner | Waiting on (approvers) | Why |
 | --- | --- | --- | --- |
@@ -154,10 +154,9 @@ F1, W3-T1, W3-T2 and W3-T3 are finished; update it when a task finishes or owner
 | W2-T1 | @Sannn7 | One of @xtinazhu, @sandeeps2001 | Changes the shared checklist and `cli.py` |
 | W3-T4a | @Akshayaamahesh | @xtinazhu, @Sannn7 | Needs W1-T4 (validated labels) and W2-T1 (two-level checklist) |
 | W3-T4b | @Akshayaamahesh | @Sannn7 | Needs W2-T4 |
-| W4-T1 | @sandeeps2001 | @Sannn7 | Needs F3 |
 | W4-T4 | @sandeeps2001 | @Akshayaamahesh | Needs W3-T4b |
 
-Every other task waits only on the owner's own tasks, on finished tasks (F1, W3-T1 to W3-T3) or on decisions, so it
+Every other task waits only on the owner's own tasks, on finished tasks or on decisions, so it
 can be pushed directly.
 
 ## 6. Dependency order
