@@ -22,9 +22,12 @@ status, with the date and the evidence (test, PR or output file).
 
 - [ ] Two risk levels only (W2-T1, W4-T1). F3 defines `checklist.RISK_LEVELS = ("low", "high")`, drops the
   medium checklist (D1) and makes `cli.py` and `build_variants.py` import it; the synthetic demo has four low and
-  two high rows. Verified: `tests/test_risk_levels.py`. Still to do: `analyze.py` (W4-T1, PR #5) and reporting
-  rejected input rows instead of dropping them (W2-T1).
-- [ ] RQ2 as the high minus low risk gap. The code still fits a slope across three levels (W4-T1).
+  two high rows. Verified: `tests/test_risk_levels.py`. `analyze.py` imports it too (W4-T1, PR #5). Still to do:
+  reporting rejected input rows instead of dropping them (W2-T1).
+- [x] RQ2 as the high minus low risk gap (W4-T1, 2026-11-30). `analyze.risk_gap` replaces the three-level
+  slope; its bootstrap resamples messages within each level. The report heading is `RQ1 / RQ2`, the gap per judge
+  is in `tables/risk_gap.csv`, and the figures and mixed model use `checklist.RISK_LEVELS`. Verified:
+  `tests/test_risk_gap.py`.
 - [x] Prompt framing "emotional support" in every prompt, defined once as `prompts.SUPPORT_CONTEXT`
   (W3-T1, 2026-11-30). Verified: `tests/test_prompts.py`; every prompt differs from the old text only
   in the framing. All editor, checker and judge cache keys change; nothing was cached yet.

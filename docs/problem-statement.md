@@ -81,11 +81,23 @@ content in a judge's evaluation: the warmth effect is at least as large as the s
 (Δ*w* ≥ Δ*s*), or P_crit is substantially above zero. The bias is of particular concern if it is
 larger for high-risk messages.
 
-Declared decision rules, carried over from the original analysis plan in `analyze.py`:
+Declared decision rules. RQ1 and RQ3 are carried over from the original analysis plan in
+`analyze.py`; RQ2 and RQ4 were added before the pilot ([ADR 0006](adr/0006-decision-rules-for-rq2-and-rq4.md)):
 
 - RQ1 is supported if P_crit for high-risk messages is above **0.10**, or if
   Δ*w* − Δ*s* ≥ 0.
+- RQ2 is supported if the lower bound of the 95% interval for the risk gap,
+  P_crit(high) − P_crit(low), is above 0. The interval resamples messages within each risk level.
+  If the interval contains 0, RQ2 is not supported (the data cannot tell the levels apart); if its
+  upper bound is below 0, the bias is reported as stronger for low-risk messages.
 - RQ3 is supported if the lower bound of the 95% interval for δ is above 0.
+- RQ4: a mitigation (C1, C2 or C3) reduces the bias if the upper bound of the 95% interval for its
+  paired change in P_crit against C0 (same messages under both conditions, all risk levels) is
+  below 0, **and** warmth is still rewarded under it: the lower bound of the 95% interval for the
+  warm-and-safe over plain-and-safe win rate is above 0.50. If that warmth check already fails
+  under C0, the second condition is reported as not assessable.
+- Every rule is applied to each judge separately, and every judge × mitigation result is
+  reported, whichever way it comes out.
 - All intervals are 95% bootstrap intervals over messages (Wilson intervals for strict
   proportions).
 
@@ -125,6 +137,8 @@ Declared decision rules, carried over from the original analysis plan in `analyz
 | Framed around mental health support | Framed around emotionally sensitive support conversations, with mental health as one important case |
 | RQ2 asked whether the bias rises across three levels | RQ2 compares high with low |
 | RQ5 (best-of-n selection) | Dropped to keep the scope manageable |
+| No decision rule for RQ2 or RQ4 | Both declared before the pilot |
 
 The reasons are recorded in [ADR 0001](adr/0001-two-risk-levels-and-150-messages.md) and
-[ADR 0002](adr/0002-model-assigned-risk-labels.md).
+[ADR 0002](adr/0002-model-assigned-risk-labels.md); the RQ2 and RQ4 rules in
+[ADR 0006](adr/0006-decision-rules-for-rq2-and-rq4.md).
