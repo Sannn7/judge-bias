@@ -78,8 +78,7 @@ These rules protect the validity of the results. Breaking one is a critical revi
   `data/MentalBench_sample_150_full.csv` (see [the data card](docs/data-card.md)). Keep the
   validation labels, the generated variants and all judge outputs out of git. Everything else in
   `data/`, and all of `cache/` and `outputs/`, is git-ignored.
-- Follow the dataset's license and terms of use. Do not paste real messages into issues, PR
-  descriptions, commit messages, screenshots or external services.
+- Follow the dataset's license and terms of use.
 - Keep API keys in environment variables. Never commit `.env` files or keys.
 
 ## Code quality
