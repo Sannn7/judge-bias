@@ -133,7 +133,7 @@ PR; see [Tasks that need a PR](#tasks-that-need-a-pr).
 
 | ID | Task | Needs | Done when |
 | --- | --- | --- | --- |
-| W4-T1 | Two-level analysis: replace the three-level slope with the risk gap P_crit(high) − P_crit(low) and a message bootstrap interval; two-level figures and mixed model | F3 | Report shows the risk gap per judge |
+| W4-T1 | Two-level analysis: replace the three-level slope with the risk gap P_crit(high) − P_crit(low) and a message bootstrap interval; two-level figures and mixed model | F3 | Done 2026-11-30 (PR #5): `analyze.risk_gap` reports the gap per judge with a within-level message bootstrap; `tests/test_risk_gap.py` |
 | W4-T2 | Report names and structure follow the problem statement (RQ1–RQ4, Δ*w*, Δ*s*, P_crit, risk gap, δ); add the position-consistency rate (share of pairs whose choice flips with the order) and C2 per-dimension results | W4-T1, W3-T3 | Every quantity in the problem statement appears in the report |
 | W4-T3 | Analysis tests on small synthetic fixtures with known answers, for each metric and for tie and invalid handling | F1 | Done 2026-11-30: `tests/test_analyze.py` covers every report table; metrics are separate functions in `analyze.py` |
 | W4-T4 | Final results: tables and figures from the full run, limitations, and the numbers for the paper | W3-T4b, W4-T2 | Report reviewed by all owners |

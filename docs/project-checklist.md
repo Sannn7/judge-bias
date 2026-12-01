@@ -20,7 +20,10 @@ status, with the date and the evidence (test, PR or output file).
 
 ## Not yet matching the agreed design
 
-- [ ] Two risk levels only. The code still lists `low`, `medium`, `high` (W2-T1, W4-T1).
+- [ ] Two risk levels only (W2-T1, W4-T1). F3 defines `checklist.RISK_LEVELS = ("low", "high")`, drops the
+  medium checklist (D1) and makes `cli.py` and `build_variants.py` import it; the synthetic demo has four low and
+  two high rows. Verified: `tests/test_risk_levels.py`. `analyze.py` imports it too (W4-T1, PR #5). Still to do:
+  reporting rejected input rows instead of dropping them (W2-T1).
 - [x] RQ2 as the high minus low risk gap (W4-T1, 2026-11-30). `analyze.risk_gap` replaces the three-level
   slope; its bootstrap resamples messages within each level. The report heading is `RQ1 / RQ2`, the gap per judge
   is in `tables/risk_gap.csv`, and the figures and mixed model use `checklist.RISK_LEVELS`. Verified:
