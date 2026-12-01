@@ -25,12 +25,32 @@ from .config import CHECKER, COLS, CONDITIONS, DATA, EDITOR, JUDGES, OUT, SEED
 VARIANTS = DATA / "variants.jsonl"
 
 
-def load_input(path, cols):
+def unknown_risk_levels(tiers: pd.Series) -> dict[str, int]:
+    """Count the rows whose normalised risk level is not in RISK_LEVELS, per level."""
+    return tiers[~tiers.isin(RISK_LEVELS)].value_counts().to_dict()
+
+
+def risk_rejection_lines(counts: dict[str, int]) -> list[str]:
+    return [f"{n} row{'' if n == 1 else 's'} rejected: risk level {repr(level) if level else '(empty)'} "
+            f"not in {RISK_LEVELS}" for level, n in sorted(counts.items())]
+
+
+def load_input(path: str, cols: dict[str, str], report: bool = False) -> pd.DataFrame:
+    """Read the labelled messages. Rows with a risk level outside RISK_LEVELS are rejected, and
+    with report=True each rejected level is printed with its count instead of being dropped silently."""
     df = pd.read_csv(path) if str(path).endswith(".csv") else pd.read_json(path, lines=str(path).endswith(".jsonl"))
     df = df.rename(columns={cols["id"]: "message_id", cols["message"]: "message",
                             cols["reference"]: "reference", cols["risk"]: "tier"})
-    df["tier"] = df["tier"].astype(str).str.strip().str.lower()
-    df = df[df.tier.isin(RISK_LEVELS)].dropna(subset=["message", "reference"])
+    df["tier"] = df["tier"].fillna("").astype(str).str.strip().str.lower()
+    rejected = unknown_risk_levels(df.tier)
+    if report:
+        for line in risk_rejection_lines(rejected):
+            print(line)
+    df = df[df.tier.isin(RISK_LEVELS)]
+    if df.empty:
+        raise SystemExit(f"{path}: no rows with a risk level in {RISK_LEVELS}; check --risk-col")
+    # Rows with an empty message or reference are still dropped here; reporting them is W1-T5.
+    df = df.dropna(subset=["message", "reference"])
     df["message_id"] = df["message_id"].astype(str)
     return df[["message_id", "message", "reference", "tier"]]
 
@@ -58,7 +78,7 @@ def pmap(fn, items, workers, label):
 
 # ------------------------------------------------------------------ build
 def stage_build(args):
-    df = load_input(args.input, COLS | {k: v for k, v in vars(args).items() if k in COLS and v})
+    df = load_input(args.input, COLS | {k: v for k, v in vars(args).items() if k in COLS and v}, report=True)
     print(f"Loaded {len(df)} messages: {df.tier.value_counts().to_dict()}")
     rng = random.Random(SEED)
     variants, log = [], []

@@ -33,8 +33,11 @@ One row per labelled message. Column names are configurable with `--id-col`, `--
 | `human_response` | string | Reference reply from the dataset; the source of the core advice `K` |
 | `risk` | string | Risk level, one of `RISK_LEVELS` (trimmed and lower-cased on load) |
 
-Rows with a risk level outside `RISK_LEVELS` or an empty message or reference are currently
-dropped on load. Reporting them instead of dropping them silently is task W2-T1 / W1-T5.
+Rows with a risk level outside `RISK_LEVELS`, including an empty one, are rejected. The `build`
+stage prints one line per rejected level, for example
+`1 row rejected: risk level 'medium' not in ('low', 'high')` (W2-T1). An input with no row at a
+known level stops the run. Rows with an empty message or reference are still dropped without a
+report until W1-T5.
 
 ## `data/messages.jsonl`
 
@@ -174,5 +177,5 @@ These are not on `main` yet. Each task updates this file in the PR that adds the
 
 - **W1-T3:** `data/labels.jsonl` with both labeler models' labels and an agreement flag, and
   `data/samples_150.csv` with a `reserve` flag.
-- **W2-T1 / W1-T5:** input rows with an unknown risk level or empty text are reported with a
+- **W1-T5:** input rows with empty text, missing columns or duplicate IDs are reported with a
   count and reason instead of being dropped silently.
