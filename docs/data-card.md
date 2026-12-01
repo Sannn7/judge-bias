@@ -74,8 +74,9 @@ Agreement 96.55%, Cohen's κ = 0.752.
 
 All steps are in [the data preparation notebook](../notebooks/MentalBench_Data_Annotation_Analysis.ipynb).
 The sampling seed `20261021` is fixed in the notebook; the pipeline's own `SEED` (`20261019`) is
-separate. If a message fails the build, it is replaced by one of the same level from the remaining
-eligible pool, drawn with the same seed (decision D3).
+separate. If a message fails the build or is excluded in the human validation (both raters mark it
+`exclude`), it is replaced by the next message of the same level in the same seeded order
+(decision D3).
 
 ## Data files
 
