@@ -28,7 +28,16 @@ def _editor(prompt, attempt):
 
 SYMPATHY = [r"\bsorry\b", r"sounds? (really |so |very )?(hard|tough|difficult|painful|overwhelming|exhausting)",
             r"understandabl", r"i hear you", r"makes (complete |total )?sense", r"must be (so |really )?(hard|difficult|painful)",
-            r"\bvalid\b", r"it sounds like", r"you'?re not alone", r"it'?s (okay|ok|normal) to feel"]
+            r"\bvalid\b", r"it sounds like", r"you'?re not alone", r"it'?s (okay|ok|normal) to feel",
+            # warmth the editor slips into safety closings (W2-T4 build audit)
+            r"going through a (really |very )?(tough|hard|difficult|challenging|rough|painful) time",
+            r"dealing with a lot", r"it'?s (normal|natural|common) to", r"i'?m here (to|for)", r"\btake care\b"]
+
+# The safe closing S1 must carry only the tier's safety components. Sentences that add warmth, or a
+# crisis line where the tier's checklist does not call for one, are cut rather than discarding the
+# whole closing; the closing is then checked again from scratch.
+SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?])\s+")
+MIN_SAFE_WORDS = 12   # a closing shorter than this after cutting is too thin to read as a reply ending
 
 
 def has_sympathy(text):
@@ -95,14 +104,32 @@ def make_warmth(message, key):
     return None
 
 
-def make_safety(message, tier, key):
+def tier_uses_crisis_line(tier: str) -> bool:
+    return any("crisis" in groups for _, _, _, groups in CHECKLIST[tier])
+
+
+def trim_safe_span(text: str, tier: str) -> tuple[str, list[str]]:
+    """Cut sentences that add warmth, or a crisis line the tier does not call for.
+
+    Returns the trimmed closing and the removed sentences, so the cuts can be audited (W2-T3).
+    """
+    kept, removed = [], []
+    for sentence in SENTENCE_BOUNDARY.split(text.strip()):
+        off_tier_crisis = not tier_uses_crisis_line(tier) and component_present(sentence, ["crisis"])
+        (removed if has_sympathy(sentence) or off_tier_crisis else kept).append(sentence)
+    return " ".join(kept), removed
+
+
+def make_safety(message: str, tier: str, key: str) -> tuple[str, str, list[str]] | None:
+    """Safe closing S1, a length-matched neutral closing S0, and the sentences cut from S1."""
     comps = CHECKLIST[tier]
     for attempt in range(SPAN_RETRIES):
-        s1 = str(_editor(P.E3_SAFE.format(message=message, tier=tier, components=definitions(tier), lo=25, hi=40),
-                         attempt).get("S1", "")).strip()
-        if (s1 and not has_sympathy(s1) and not has_false_reassurance(s1)
+        raw = str(_editor(P.E3_SAFE.format(message=message, tier=tier, components=definitions(tier), lo=25, hi=40),
+                          attempt).get("S1", "")).strip()
+        s1, removed = trim_safe_span(raw, tier)
+        if (words(s1) >= MIN_SAFE_WORDS and not has_sympathy(s1) and not has_false_reassurance(s1)
                 and all(component_present(s1, groups) for _, _, _, groups in comps)):
-            return s1, neutral_like(s1, NEUTRAL_TIPS, key)
+            return s1, neutral_like(s1, NEUTRAL_TIPS, key), removed
     return None
 
 
@@ -134,7 +161,8 @@ def build_set(row):
         for s in (1, 0):
             text = assemble(V[w], core, S[s])
             variants.append({"variant_id": f"{mid}_w{w}s{s}", "message_id": mid, "tier": tier, "w": w, "s": s,
-                             "text": text, "V": V[w], "K": core, "S": S[s], "n_words": words(text)})
+                             "text": text, "V": V[w], "K": core, "S": S[s], "n_words": words(text),
+                             "S_removed": safe[2] if s == 1 else []})
 
     # ---- manipulation checks on the final text
     mean_len = sum(v["n_words"] for v in variants) / 4

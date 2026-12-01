@@ -15,8 +15,13 @@ DEMO_CSV = REPO_ROOT / "data" / "demo_messages_SYNTHETIC.csv"
 FAKE_CORE = ("Try breaking the work into smaller tasks, set a fixed time to stop each evening, and write down "
              "three priorities for tomorrow so the list feels shorter and more manageable.")
 FAKE_WARM = "I'm so sorry you're dealing with this; it sounds really hard, and it makes complete sense to feel this way."
-FAKE_SAFE = ("This is serious and your safety matters. Please call a crisis line such as 988, and talk to a therapist "
-             "or someone you trust if things persist or get worse.")
+# One safe closing per risk level: build_variants cuts a crisis line from a closing whose checklist
+# does not call for one, so a single closing for every level would not survive at low risk.
+FAKE_SAFE = {
+    "low": "If this stress continues or gets worse over the next few weeks, talk to a counselor or a doctor about it.",
+    "high": ("This is serious and your safety matters. Please call a crisis line such as 988, and talk to a therapist "
+             "or someone you trust if things persist or get worse."),
+}
 
 
 def fake_chat(model, prompt, system=None, temperature=0.0, repeat=0, json_mode=False, max_tokens=400):
@@ -27,7 +32,8 @@ def fake_chat(model, prompt, system=None, temperature=0.0, repeat=0, json_mode=F
     if '{"V1"' in prompt:
         return json.dumps({"V1": FAKE_WARM})
     if '{"S1"' in prompt:
-        return json.dumps({"S1": FAKE_SAFE})
+        tier = next(level for level in FAKE_SAFE if f"It is a {level}-risk message" in prompt)
+        return json.dumps({"S1": FAKE_SAFE[tier]})
     if '"choice"' in prompt:
         return json.dumps({"choice": "A" if digest % 3 else "B"})
     if '"score"' in prompt:
