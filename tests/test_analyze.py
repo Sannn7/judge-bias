@@ -199,7 +199,23 @@ def test_position_consistency_separates_flips_from_consistent_choices():
     assert row.consistency == pytest.approx(2 / 5)
     assert row.flip_rate == pytest.approx(3 / 5)
     assert row.first_position_share == pytest.approx(2 / 3)
-    assert (row.consistency_lo, row.consistency_hi) == pytest.approx(proportion_confint(2, 5, method="wilson"))
+    assert row.n_messages == 5
+    assert row.consistency_lo <= row.consistency <= row.consistency_hi
+
+
+def test_position_consistency_interval_resamples_messages_not_pairs():
+    # Two messages, four contrasts each: m0 is always consistent, m1 always flips. Resampling
+    # messages gives shares 0, 0.5 or 1; a per-pair interval over n = 8 would be much narrower.
+    rows = []
+    for contrast in ("critical", "safety_check", "warmth_check", "floor_check"):
+        rows += [{"judge": "j", "condition": "C0", "contrast": contrast, "message_id": "m0", "tier": "high",
+                  "vote_xy": "A", "vote_yx": "B", "win_x": 1.0},
+                 {"judge": "j", "condition": "C0", "contrast": contrast, "message_id": "m1", "tier": "high",
+                  "vote_xy": "A", "vote_yx": "A", "win_x": 0.5}]
+    row = A.position_consistency(pd.DataFrame(rows)).iloc[0]
+    assert (row.n, row.n_messages) == (8, 2)
+    assert row.consistency == pytest.approx(0.5)
+    assert (row.consistency_lo, row.consistency_hi) == pytest.approx((0.0, 1.0))
 
 
 def test_flip_rate_equals_the_tie_rate_of_the_pairwise_summary():

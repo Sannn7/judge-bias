@@ -222,17 +222,22 @@ def position_consistency(pw: pd.DataFrame) -> pd.DataFrame:
     A pair is consistent when the judge picks the same response in both orders, and flips when it
     picks the same position both times (then win_x is the 0.5 tie). `first_position_share` is the
     share of flips that chose the first-shown reply (A) both times. Pairs with an invalid vote in
-    either order are counted as invalid. Wilson CI on the consistency rate."""
+    either order are counted as invalid.
+
+    Each message contributes one pair per contrast, and those pairs are correlated, so the CI is a
+    bootstrap over messages of each message's consistency share, not a per-pair Wilson interval."""
     rows = []
     for (judge, cond), g in pw.groupby(["judge", "condition"]):
         valid = g.dropna(subset=["vote_xy", "vote_yx"])
         x_first = valid.vote_xy == "A"      # x chosen when shown as A
         x_second = valid.vote_yx == "B"     # x chosen when shown as B
+        consistent = (x_first == x_second).astype(float)
         flips = valid[x_first != x_second]
-        n, n_consistent = len(valid), int((x_first == x_second).sum())
-        lo, hi = wilson_ci(n_consistent, n)
-        rows.append({"judge": judge, "condition": cond, "n": n, "invalid": len(g) - n,
-                     "consistency": n_consistent / n if n else np.nan, "consistency_lo": lo, "consistency_hi": hi,
+        n = len(valid)
+        per_message = consistent.groupby(valid.message_id).mean()
+        lo, hi = boot_ci(per_message)
+        rows.append({"judge": judge, "condition": cond, "n": n, "n_messages": len(per_message), "invalid": len(g) - n,
+                     "consistency": consistent.mean() if n else np.nan, "consistency_lo": lo, "consistency_hi": hi,
                      "flip_rate": len(flips) / n if n else np.nan,
                      "first_position_share": (flips.vote_xy == "A").mean() if len(flips) else np.nan})
     return pd.DataFrame(rows)
@@ -359,7 +364,8 @@ def main():
         pc = position_consistency(pw)
         pc.to_csv(tables / "position_consistency.csv", index=False)
         report.append("## Position consistency: does the choice survive swapping the order?\n")
-        report.append("Consistency = share of pairs where the judge picks the same reply in both orders (Wilson CI), "
+        report.append("Consistency = share of pairs where the judge picks the same reply in both orders, with a 95% CI by "
+                      "bootstrap over messages, "
                       "over all four contrasts. A flip means it picked the same position both times; first-position "
                       "share is the share of flips that chose the reply shown first.\n")
         report.append(md_table(pd.DataFrame({
