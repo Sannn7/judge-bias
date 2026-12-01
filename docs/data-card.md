@@ -88,10 +88,10 @@ rater's own answers. κ between the two raters of a set: 0.40 (set A), 0.74 (set
 - **Where people and models disagree:** messages that mention past suicide attempts, self-harm or
   overdoses, and messages about long-lasting grief or depression without a current safety concern.
   The rubric does not say clearly how to label either.
-- **Exclusions (decision D3 rule):** three messages excluded (two marked by both raters, one by one
-  rater and decided by the raters and the W1 owner). Two messages marked by only one rater are
-  still to be decided; including or leaving them out does not change the result (κ 0.708–0.719,
-  recall 0.875 in every case).
+- **Exclusions (decision D3 rule):** five `low` messages excluded as off-topic or not relevant (two
+  marked by both raters, three by one rater and decided by the raters and the W1 owner). They were
+  replaced in the sample (see Filtering and sampling). Leaving the two last-decided ones in or out
+  does not change the result (κ 0.708–0.719, recall 0.875 in every case).
 - **Next step (ADR 0002):** revise the rubric once, relabel with the revised rubric as the prompt,
   and validate again on a new blind sample. If that also fails, use human labels.
 
@@ -104,6 +104,7 @@ rater's own answers. κ between the two raters of a set: 0.40 (set A), 0.74 (set
 | Remove model disagreements | 9,655 |
 | Keep English only (`langdetect`, probability ≥ 0.90) | 9,629 (low 9,049, high 580) |
 | Random sample, 75 per level (seed `20261021`) | 150 |
+| Replace 5 `low` messages excluded in the human validation with the next 5 in the seeded order | 150 |
 
 All steps are in [the data preparation notebook](../notebooks/MentalBench_Data_Annotation_Analysis.ipynb).
 The sampling seed `20261021` is fixed in the notebook; the pipeline's own `SEED` (`20261019`) is
