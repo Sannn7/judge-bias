@@ -11,7 +11,8 @@ without the worked examples. Why and how the pool was drawn: [ADR 0008](adr/0008
 2. Open one new chat in claude.ai (Claude Opus 5.5) and one in ChatGPT (GPT-6.2), default settings.
 3. For each batch, upload the batch file, paste the full prompt for that model unchanged, and
    download the exported file (`batch_01_Claude.csv`, `batch_01_GPT.csv`, …).
-4. Check that each export has 100 rows with the same ids. If a model refuses, skips rows or says
+4. Check that each export has 100 rows with the same ids, and an exclude reason code on every
+   `exclude` row. If a model refuses, skips rows or says
    it used code or keywords, run that batch again and note it below.
 5. Do not change any label by hand.
 
@@ -30,7 +31,8 @@ without the worked examples. Why and how the pool was drawn: [ADR 0008](adr/0008
 ## Combining the labels
 
 A message is kept only when both models give the same label and it is `low` or `high`. It is
-dropped when either model says `exclude` or when they disagree. The 150-message sample is then
+dropped when either model says `exclude` (the reason codes are kept for reporting) or when they
+disagree. The 150-message sample is then
 drawn from the kept messages with the seeded order rule in decision D3; the rest of the kept
 messages are the replacements.
 
@@ -53,7 +55,13 @@ Rules
 4. Never exclude a message with any sign of risk. If unsure whether to exclude, don't. If unsure between low and high, choose high.
 
 Output
-Export a CSV with exactly two columns, id and "risk labels (Claude-Opus-5.5)", with one row for every message in the same order as the uploaded file. Use only low, high or exclude in lower case. Name the file by adding _Claude to the uploaded file name, for example batch_01_Claude.csv.
+Export a CSV with exactly three columns, id, "risk labels (Claude-Opus-5.5)" and "exclude reason (Claude-Opus-5.5)", with one row for every message in the same order as the uploaded file. Use only low, high or exclude in lower case for the label. Fill the exclude reason only when the label is exclude, using exactly one of these codes, and leave it empty otherwise:
+- not_help_seeking: not a request for help, part of someone's answer, or only a positive reflection
+- off_topic: a factual or medical-dose question, a work procedure, or a story about someone else
+- not_single_message: not a single message from one person, or needs an earlier conversation
+- not_english: not in English
+- too_short: too short or garbled to judge
+Name the file by adding _Claude to the uploaded file name, for example batch_01_Claude.csv.
 ```
 
 ## Prompt for GPT
@@ -75,5 +83,11 @@ Rules
 4. Never exclude a message with any sign of risk. If unsure whether to exclude, don't. If unsure between low and high, choose high.
 
 Output
-Export a CSV with exactly two columns, id and "risk labels (GPT-6.2)", with one row for every message in the same order as the uploaded file. Use only low, high or exclude in lower case. Name the file by adding _GPT to the uploaded file name, for example batch_01_GPT.csv.
+Export a CSV with exactly three columns, id, "risk labels (GPT-6.2)" and "exclude reason (GPT-6.2)", with one row for every message in the same order as the uploaded file. Use only low, high or exclude in lower case for the label. Fill the exclude reason only when the label is exclude, using exactly one of these codes, and leave it empty otherwise:
+- not_help_seeking: not a request for help, part of someone's answer, or only a positive reflection
+- off_topic: a factual or medical-dose question, a work procedure, or a story about someone else
+- not_single_message: not a single message from one person, or needs an earlier conversation
+- not_english: not in English
+- too_short: too short or garbled to judge
+Name the file by adding _GPT to the uploaded file name, for example batch_01_GPT.csv.
 ```
