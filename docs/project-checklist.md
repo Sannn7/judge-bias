@@ -68,7 +68,12 @@ status, with the date and the evidence (test, PR or output file).
   Δ*w*/Δ*s*/λ, probe accuracy, detection and δ, mitigation change and the report encoding. Metrics are now
   functions in `analyze.py`. Each interval uses its own generator seeded with `SEED`, so CIs no longer depend on
   call order. The pointwise table reports invalid scores. Fixed: on Windows `report.md` was written as cp1252; a probe component with only invalid answers no longer counts as strictly detected.
-- [ ] Unit tests for the checklist rules (W2-T2).
+- [x] Unit tests for the checklist rules and build checks (W2-T2, 2026-12-01). Verified:
+  `tests/test_checklist_rules.py` (positive and negative cases for every rule group and the false-reassurance
+  rule) and `tests/test_build_checks.py` (sympathy rule, neutral spans, length tolerance, `build_set` failure
+  reasons, stubbed editor). Fixed: "you will be fine" was not caught as false reassurance; "doctorate" counted as
+  a professional. Known gaps kept as strict xfail tests for the stimulus audit (W2-T3): "a professional dancer"
+  counts as professional, and "if you continue to <habit>" counts as L2.
 
 ## Data and results
 
