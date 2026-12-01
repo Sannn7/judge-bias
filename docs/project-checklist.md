@@ -40,7 +40,9 @@ status, with the date and the evidence (test, PR or output file).
 - [x] Report names and structure follow the problem statement (W4-T2, 2026-11-30). Sections are RQ1–RQ4 and
   use Δw, Δs, P_crit, the risk gap and δ. New tables: position consistency per judge and condition (consistency,
   flip rate, first-position share; `tables/position_consistency.csv`) and the C2 warmth and safety ratings, x − y
-  per contrast (`tables/c2_ratings.csv`). Verified: `tests/test_analyze.py`, `tests/test_pipeline.py`.
+  per contrast (`tables/c2_ratings.csv`). Each RQ has a per-judge verdict from the declared rules (problem
+  statement §2.3, ADR 0006), summarized at the top of the report and in `tables/verdicts.csv`.
+  Verified: `tests/test_analyze.py`, `tests/test_pipeline.py`.
 
 ## Repository standards
 

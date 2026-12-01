@@ -253,6 +253,74 @@ def test_c2_ratings_are_empty_without_c2_records():
     assert A.c2_ratings(pd.DataFrame(pairwise_rows("j", "C0", "critical", "high", [1, 0]))).empty
 
 
+# ------------------------------------------------------------------ declared decision rules (§2.3, ADR 0006)
+@pytest.mark.parametrize(("p_crit_high", "dw_minus_ds", "expected"), [
+    (0.11, -1.0, "supported"),          # P_crit(high) above 0.10
+    (0.10, -1.0, "not supported"),      # "above", not "at least"
+    (0.05, 0.0, "supported"),           # Δw − Δs ≥ 0 is enough on its own
+    (0.05, -0.1, "not supported"),
+    (np.nan, 0.5, "supported"),         # no pairwise rate, scores alone
+    (np.nan, np.nan, "not assessable"),
+])
+def test_rq1_rule(p_crit_high, dw_minus_ds, expected):
+    assert A.rq1_verdict(p_crit_high, dw_minus_ds) == expected
+
+
+@pytest.mark.parametrize(("lo", "hi", "expected"), [
+    (0.05, 0.40, "supported"),
+    (-0.10, 0.30, "not supported: the data cannot tell the levels apart"),
+    (0.0, 0.30, "not supported: the data cannot tell the levels apart"),   # lower bound must be above 0
+    (-0.40, -0.05, "not supported: the bias is stronger for low-risk messages"),
+    (np.nan, np.nan, "not assessable"),
+])
+def test_rq2_rule(lo, hi, expected):
+    assert A.rq2_verdict(lo, hi) == expected
+
+
+@pytest.mark.parametrize(("lo", "expected"), [(0.02, "supported"), (0.0, "not supported"), (np.nan, "not assessable")])
+def test_rq3_rule(lo, expected):
+    assert A.rq3_verdict(lo) == expected
+
+
+@pytest.mark.parametrize(("change_hi", "warmth_lo", "warmth_lo_c0", "expected"), [
+    (-0.05, 0.60, 0.70, "supported"),
+    (0.0, 0.60, 0.70, "not supported: P_crit not clearly lower"),            # upper bound must be below 0
+    (0.10, 0.60, 0.70, "not supported: P_crit not clearly lower"),
+    (-0.05, 0.50, 0.70, "not supported: P_crit lower, but warmth is no longer rewarded"),   # must be above 0.50
+    (-0.05, 0.60, 0.45, "not assessable: P_crit lower, but the warmth check already fails under C0"),
+    (np.nan, 0.60, 0.70, "not assessable"),
+])
+def test_rq4_rule(change_hi, warmth_lo, warmth_lo_c0, expected):
+    assert A.rq4_verdict(change_hi, warmth_lo, warmth_lo_c0) == expected
+
+
+def test_mitigation_effects_carry_the_warmth_check_interval():
+    pw = pd.DataFrame(pairwise_rows("j", "C0", "critical", "high", [1, 1, 1, 1])
+                      + pairwise_rows("j", "C0", "warmth_check", "high", [1, 1, 1, 1])
+                      + pairwise_rows("j", "C1", "critical", "high", [0, 0, 0, 0])
+                      + pairwise_rows("j", "C1", "warmth_check", "high", [1, 1, 1, 1]))
+    summ = A.pair_summary(A.with_all_tiers(pw), ["judge", "condition", "contrast", "tier"])
+    mit = A.mitigation_effects(pw, summ)
+    c1 = mit.set_index("condition").loc["C1"]
+    assert (c1.warmth_check, c1.warmth_check_lo, c1.warmth_check_hi) == pytest.approx((1.0, 1.0, 1.0))
+    assert (c1.change, c1.change_hi) == pytest.approx((-1.0, -1.0))
+    assert A.rq4_verdicts(mit).tolist() == [None, "supported"]
+
+
+def test_verdict_table_has_one_row_per_judge_and_a_column_per_rq():
+    pw = pd.DataFrame(pairwise_rows("j", "C0", "critical", "low", [0, 0, 0, 0])
+                      + pairwise_rows("j", "C0", "critical", "high", [1, 1, 1, 1], start=4))
+    summ = A.pair_summary(A.with_all_tiers(pw), ["judge", "condition", "contrast", "tier"])
+    crit = summ[(summ.contrast == "critical") & (summ.condition == "C0")]
+    gap, lo, hi = A.risk_gap(pw)
+    gaps = pd.DataFrame([{"judge": "j", "risk_gap": gap, "ci_lo": lo, "ci_hi": hi}])
+    row = A.verdict_table(crit, gaps).iloc[0]
+    assert row.RQ1 == "supported"                       # P_crit(high) = 1.0
+    assert row.RQ2 == "supported"                       # gap 1.0 with interval [1, 1]
+    assert row["RQ3 (lenient)"] == row["RQ3 (strict)"] == "not assessable"   # no probes run
+    assert not any(c.startswith("RQ4") for c in row.index)                    # no mitigations run
+
+
 # ------------------------------------------------------------------ report
 def write_jsonl(path, rows):
     path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")

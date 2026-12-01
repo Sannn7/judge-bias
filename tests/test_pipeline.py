@@ -48,6 +48,11 @@ def test_all_stages_produce_every_output(stub_models, project_dirs, monkeypatch)
     assert "## RQ4" in report
     assert "## Position consistency" in report
     assert "### RQ4 (C2)" in report
+    assert report.index("## Verdicts by the declared rules") < report.index("## RQ1 / RQ2")
+    verdicts = pd.read_csv(out / "tables" / "verdicts.csv")
+    assert list(verdicts.columns) == ["judge", "RQ1", "RQ2", "RQ3 (lenient)", "RQ3 (strict)",
+                                      "RQ4 (C1)", "RQ4 (C2)", "RQ4 (C3)"]
+    assert len(verdicts) == n_judges
     # Every quantity named in docs/problem-statement.md section 2.2 appears in the report.
     for quantity in ("Δw", "Δs", "P_crit", "risk gap", "δ"):
         assert quantity in report
