@@ -2,8 +2,8 @@
 
     uv run --with langdetect python scripts/round2_labelling.py batches
 
-Draws a candidate pool of 600 messages from MentalBench-100k and splits it into 12 batch files of
-50 messages (columns `id`, `context`) to upload one at a time to the Claude and ChatGPT chat apps
+Draws a candidate pool of 600 messages from MentalBench-100k and splits it into 6 batch files of
+100 messages (columns `id`, `context`) to upload one at a time to the Claude and ChatGPT chat apps
 with the prompt in docs/risk-labeler-prompt.md.
 
 Pool: 250 messages that at least one round 1 model labelled high, and 350 of the messages both
@@ -29,7 +29,7 @@ CLAUDE = "risk labels (Claude-Opus-5.5)"
 GPT = "risk labels (GPT-6.2)"
 N_FLAGGED = 250  # at least one round 1 model said high
 N_OTHER = 350  # both round 1 models said low
-BATCH_SIZE = 50
+BATCH_SIZE = 100
 ENGLISH_MIN_PROB = 0.90
 EXCLUDED_ROUND1 = {"MB03619", "MB02345", "MB06552", "MB02384", "MB03543"}
 

@@ -17,7 +17,7 @@ When asked to relabel all 10,000 messages in one upload, GPT-6.2 replied that it
 make 10,000 individual judgements in a single response. In round 1 both chat apps returned 10,000
 labels within minutes from one upload, so those labels were probably not made by reading each
 message (for example keyword rules); the apps did not show how they processed the file. Labelling
-all 10,000 messages in small batches would take about 200 uploads, and the project uses no paid
+all 10,000 messages in batches of 100 would take about 200 uploads, and the project uses no paid
 API (decision D5).
 
 ## Decision
@@ -27,7 +27,8 @@ API (decision D5).
   after the same cleaning and English screen, seed `20261021`, leaving out the five messages
   excluded in the first validation. High risk is about 6% of the data, so a simple random pool
   would not contain 75 high-risk messages.
-- Split the pool into 12 shuffled batches of 50 and label each batch separately in the Claude Opus
+- Split the pool into 6 shuffled batches of 100 (first set as 12 batches of 50, changed the same
+  day before any batch was labelled, to halve the number of uploads) and label each batch separately in the Claude Opus
   5.5 and GPT-6.2 chat apps with the round 2 prompt ([labeller prompts](../risk-labeler-prompt.md)),
   which asks the model to read every message and not to use code or keywords, and adds an
   `exclude` label.

@@ -57,7 +57,7 @@ The exported file should be <file name>
   labels are identical to the two output files, so those files are not committed.
 - The labelling was done outside the pipeline; see [ADR 0007](adr/0007-risk-labels-from-chat-apps.md).
 - **Round 2 (in progress):** a seeded pool of 600 messages (250 flagged high by a round 1 model,
-  350 labelled low by both) is relabelled in 12 batches of 50 with [rubric version 2](risk-rubric.md),
+  350 labelled low by both) is relabelled in 6 batches of 100 with [rubric version 2](risk-rubric.md),
   which adds an `exclude` label ([ADR 0008](adr/0008-round-2-labelling-in-batches.md)). The
   prompts and run record are in [the labeller prompts](risk-labeler-prompt.md). The 150-message
   sample will be redrawn from the round 2 labels.
