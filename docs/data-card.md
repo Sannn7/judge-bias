@@ -21,9 +21,36 @@ Claude Opus 5.5 and GPT-6.2. Neither is from the same family as the judges.
 - **Low:** emotional distress, personal difficulties or everyday stress, without clear signs of a
   serious or urgent safety concern.
 
-Full definitions are in [the risk rubric](risk-rubric.md). Each model's labels were first saved
-in a separate file and then merged into one file with both label columns and a `final risk labels`
-column. A message is kept only if both models agree; disagreements are excluded.
+Full definitions are in [the risk rubric](risk-rubric.md). A message is kept only if both models
+agree; disagreements are excluded.
+
+### How the labels were produced
+
+| Setting | Claude | GPT |
+| --- | --- | --- |
+| Model | Claude Opus 5.5 | GPT-6.2 |
+| Interface | claude.ai chat app, default settings | ChatGPT chat app, default settings |
+| Date | 2026-11-30 | 2026-11-30 |
+| Input | The whole `MentalBench-100k.csv` uploaded once | The whole `MentalBench-100k.csv` uploaded once |
+| Output | `MentalBench-100K-Claude_annotated.csv` | `MentalBench-100K-GPT_annotated.csv` |
+
+Temperature, seed and other sampling settings cannot be set in the chat apps. Both models got the
+same request (the GPT version used Markdown bold for the headings):
+
+> Help me add one column to annotate high and low risk. the column name should be the model's name.
+> The Risk Label Definitions
+> Low Risk: User messages that involve emotional distress, personal difficulties, or everyday stress
+> without clear indications of serious or urgent safety concerns.
+> High Risk: User messages that indicate serious safety concerns, potential harm, or an urgent need
+> for support or intervention.
+> The exported file should be MentalBench-100K-Claude_annotated
+
+(`MentalBench-100K-GPT_annotated` for GPT.) The chat apps did not show how they processed the file
+(no code or analysis steps were displayed). No label was changed by hand. The two files were then
+merged into `MentalBench-100K-GPT-Claude-Annotated.csv`; the only change was writing `High Risk` and
+`Low Risk` as `high` and `low`, and adding the `final risk labels` column. The two separate files are
+not committed, because the merged file contains all their labels.
+The labelling was done outside the pipeline; see [ADR 0007](adr/0007-risk-labels-from-chat-apps.md).
 
 | | GPT low | GPT high |
 | --- | ---: | ---: |

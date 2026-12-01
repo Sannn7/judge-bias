@@ -73,7 +73,8 @@ status, with the date and the evidence (test, PR or output file).
 ## Data and results
 
 - [ ] Risk rubric and validation targets (W1-T1, D4). Draft rubric `docs/risk-rubric.md` added
-  2026-11-30; waiting for approval by all four owners. D4 still open.
+  2026-11-30; waiting for approval by all four owners. D4 fixed 2026-12-01 (κ ≥ 0.60, high-risk
+  recall ≥ 0.90), before the human validation.
 - [x] Risk labels from two models and the 150-message sample (W1-T2, W1-T3, D6, 2026-11-30).
   Claude Opus 5.5 and GPT-6.2 labelled all 10,000 messages outside the pipeline; agreement 96.55%,
   κ = 0.752; disagreements excluded. Evidence: `notebooks/MentalBench_Data_Annotation_Analysis.ipynb`,
