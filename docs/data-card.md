@@ -48,15 +48,19 @@ The exported file should be <file name>
 ```
 
 - Temperature and seed cannot be set in the chat apps. The apps did not show how they processed
-  the file.
+  the file. Asked later to label all 10,000 messages in one upload, GPT-6.2 said it cannot reliably
+  judge that many messages in one response, so these round 1 labels were probably not made by
+  reading each message ([ADR 0008](adr/0008-round-2-labelling-in-batches.md)).
 - No label was changed by hand.
 - `MentalBench-100K-GPT-Claude-Annotated.csv` merges the two output files: it adds both label
   columns (`High Risk`/`Low Risk` written as `high`/`low`) and a `final risk labels` column. The
   labels are identical to the two output files, so those files are not committed.
 - The labelling was done outside the pipeline; see [ADR 0007](adr/0007-risk-labels-from-chat-apps.md).
-- **Round 2 (in progress):** after the first human validation, all messages are relabelled with
-  [rubric version 2](risk-rubric.md), which adds an `exclude` label. The exact prompts and the run
-  record are in [the labeller prompts](risk-labeler-prompt.md).
+- **Round 2 (in progress):** a seeded pool of 600 messages (250 flagged high by a round 1 model,
+  350 labelled low by both) is relabelled in 12 batches of 50 with [rubric version 2](risk-rubric.md),
+  which adds an `exclude` label ([ADR 0008](adr/0008-round-2-labelling-in-batches.md)). The
+  prompts and run record are in [the labeller prompts](risk-labeler-prompt.md). The 150-message
+  sample will be redrawn from the round 2 labels.
 
 | | GPT low | GPT high |
 | --- | ---: | ---: |

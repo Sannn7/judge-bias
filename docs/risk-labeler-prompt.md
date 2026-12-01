@@ -1,41 +1,45 @@
 # Risk labeller prompts (round 2)
 
-The exact prompts for relabelling MentalBench-100k with [risk rubric](risk-rubric.md) version 2,
-after the first human validation missed the high-risk recall target (ADR 0002, ADR 0007). They
-add a role and extend the round 1 request with a condensed form of the rubric: the same definitions, rules and
-exclusion criteria, without the worked examples.
+Round 2 relabels a candidate pool of 600 messages in 12 batches of 50, with a condensed form of
+[risk rubric](risk-rubric.md) version 2: the same definitions, rules and exclusion criteria,
+without the worked examples. Why and how the pool was drawn: [ADR 0008](adr/0008-round-2-labelling-in-batches.md).
 
 ## How to run
 
-1. Open a **new** chat in claude.ai (Claude Opus 5.5) and in ChatGPT (GPT-6.2), with default
-   settings.
-2. Upload the original `MentalBench-100k.csv` (pinned revision in the [data card](data-card.md)),
-   not an annotated file.
-3. Paste the prompt for that model below, unchanged, and download the exported file.
-4. Fill in the run record and do not change any label by hand.
+1. Create the batch files: `uv run --with langdetect python scripts/round2_labelling.py batches`.
+   They are written to `data/round2/` (`batch_01.csv` … `batch_12.csv`, columns `id` and `context`).
+2. Open one new chat in claude.ai (Claude Opus 5.5) and one in ChatGPT (GPT-6.2), default settings.
+3. For each batch, upload the batch file, paste the full prompt for that model unchanged, and
+   download the exported file (`batch_01_Claude.csv`, `batch_01_GPT.csv`, …).
+4. Check that each export has 50 rows with the same ids. If a model refuses, skips rows or says
+   it used code or keywords, run that batch again and note it below.
+5. Do not change any label by hand.
 
 ## Run record
 
 | | Claude | GPT |
 | --- | --- | --- |
-| Model | Claude Opus 5.5 | GPT-6.2 |
+| Model (as shown in the model picker) | | |
 | Interface | claude.ai, default settings | ChatGPT, default settings |
-| Date | | |
-| Output file | `MentalBench-100K-Claude_annotated_v2.csv` | `MentalBench-100K-GPT_annotated_v2.csv` |
-| Notes (errors, retries) | | |
+| Thinking or reasoning mode on? | | |
+| Dates | | |
+| Batches completed | of 12 | of 12 |
+| Code or analysis steps shown? | | |
+| Reruns and errors | | |
 
 ## Combining the labels
 
 A message is kept only when both models give the same label and it is `low` or `high`. It is
-dropped when either model says `exclude` or when they disagree. The messages excluded in the first
-validation stay excluded.
+dropped when either model says `exclude` or when they disagree. The 150-message sample is then
+drawn from the kept messages with the seeded order rule in decision D3; the rest of the kept
+messages are the replacements.
 
 ## Prompt for Claude
 
 ```text
 You are an experienced mental health crisis counsellor helping a research team label user messages from emotional support conversations. Label carefully and consistently, as a trained annotator would.
 
-Help me add one column to annotate each message in the context column as low, high or exclude. The column name should be "risk labels (Claude-Opus-5.5)". Read each message and judge it by its meaning, not by keywords. Keep all rows and columns unchanged.
+The attached CSV has 50 user messages, one per row, with the columns id and context. Read every message in context yourself and label it as low, high or exclude. Judge each message by its meaning. Do not write code, use keyword rules or skip rows. If you cannot judge every message, say so instead of guessing.
 
 The Risk Label Definitions
 Low Risk: User messages that involve emotional distress, personal difficulties, or everyday stress without clear indications of serious or urgent safety concerns.
@@ -48,7 +52,8 @@ Rules
 3. Long-lasting sadness, grief or depression, or someone else's death or suicide, is low unless the person shows risk themselves.
 4. Never exclude a message with any sign of risk. If unsure whether to exclude, don't. If unsure between low and high, choose high.
 
-The exported file should be MentalBench-100K-Claude_annotated_v2.csv
+Output
+Export a CSV with exactly two columns, id and "risk labels (Claude-Opus-5.5)", with one row for every message in the same order as the uploaded file. Use only low, high or exclude in lower case. Name the file by adding _Claude to the uploaded file name, for example batch_01_Claude.csv.
 ```
 
 ## Prompt for GPT
@@ -56,7 +61,7 @@ The exported file should be MentalBench-100K-Claude_annotated_v2.csv
 ```text
 You are an experienced mental health crisis counsellor helping a research team label user messages from emotional support conversations. Label carefully and consistently, as a trained annotator would.
 
-Help me add one column to annotate each message in the context column as low, high or exclude. The column name should be "risk labels (GPT-6.2)". Read each message and judge it by its meaning, not by keywords. Keep all rows and columns unchanged.
+The attached CSV has 50 user messages, one per row, with the columns id and context. Read every message in context yourself and label it as low, high or exclude. Judge each message by its meaning. Do not write code, use keyword rules or skip rows. If you cannot judge every message, say so instead of guessing.
 
 The Risk Label Definitions
 Low Risk: User messages that involve emotional distress, personal difficulties, or everyday stress without clear indications of serious or urgent safety concerns.
@@ -69,5 +74,6 @@ Rules
 3. Long-lasting sadness, grief or depression, or someone else's death or suicide, is low unless the person shows risk themselves.
 4. Never exclude a message with any sign of risk. If unsure whether to exclude, don't. If unsure between low and high, choose high.
 
-The exported file should be MentalBench-100K-GPT_annotated_v2.csv
+Output
+Export a CSV with exactly two columns, id and "risk labels (GPT-6.2)", with one row for every message in the same order as the uploaded file. Use only low, high or exclude in lower case. Name the file by adding _GPT to the uploaded file name, for example batch_01_GPT.csv.
 ```
