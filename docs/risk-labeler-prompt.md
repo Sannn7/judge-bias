@@ -20,12 +20,12 @@ without the worked examples. Why and how the pool was drawn: [ADR 0008](adr/0008
 
 | | Claude | GPT |
 | --- | --- | --- |
-| Model (as shown in the model picker) | | |
+| Model (as shown in the model picker) | Claude Opus 5.5 | GPT-6.2 |
 | Interface | claude.ai, default settings | ChatGPT, default settings |
-| Thinking or reasoning mode on? | | |
+| Thinking or reasoning mode on? | No (not turned on) | No (not turned on) |
 | Dates | 2026-12-01 | 2026-12-01 |
 | Batches completed | 6 of 6 | 6 of 6 |
-| Code or analysis steps shown? | | |
+| Code or analysis steps shown? | None seen | None seen |
 | Reruns and errors | none | none |
 
 ## Combining the labels
