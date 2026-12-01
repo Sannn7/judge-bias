@@ -34,23 +34,26 @@ agree; disagreements are excluded.
 | Input | The whole `MentalBench-100k.csv` uploaded once | The whole `MentalBench-100k.csv` uploaded once |
 | Output | `MentalBench-100K-Claude_annotated.csv` | `MentalBench-100K-GPT_annotated.csv` |
 
-Temperature, seed and other sampling settings cannot be set in the chat apps. Both models got the
-same request (the GPT version used Markdown bold for the headings):
+Same request to both models (`<file name>` was `MentalBench-100K-Claude_annotated` or
+`MentalBench-100K-GPT_annotated`):
 
-> Help me add one column to annotate high and low risk. the column name should be the model's name.
-> The Risk Label Definitions
-> Low Risk: User messages that involve emotional distress, personal difficulties, or everyday stress
-> without clear indications of serious or urgent safety concerns.
-> High Risk: User messages that indicate serious safety concerns, potential harm, or an urgent need
-> for support or intervention.
-> The exported file should be MentalBench-100K-Claude_annotated
+```text
+Help me add one column to annotate high and low risk. the column name should be the model's name.
+The Risk Label Definitions
+Low Risk: User messages that involve emotional distress, personal difficulties, or everyday stress
+without clear indications of serious or urgent safety concerns.
+High Risk: User messages that indicate serious safety concerns, potential harm, or an urgent need
+for support or intervention.
+The exported file should be <file name>
+```
 
-(`MentalBench-100K-GPT_annotated` for GPT.) The chat apps did not show how they processed the file
-(no code or analysis steps were displayed). No label was changed by hand. The two files were then
-merged into `MentalBench-100K-GPT-Claude-Annotated.csv`; the only change was writing `High Risk` and
-`Low Risk` as `high` and `low`, and adding the `final risk labels` column. The two separate files are
-not committed, because the merged file contains all their labels.
-The labelling was done outside the pipeline; see [ADR 0007](adr/0007-risk-labels-from-chat-apps.md).
+- Temperature and seed cannot be set in the chat apps. The apps did not show how they processed
+  the file.
+- No label was changed by hand.
+- `MentalBench-100K-GPT-Claude-Annotated.csv` merges the two output files: it adds both label
+  columns (`High Risk`/`Low Risk` written as `high`/`low`) and a `final risk labels` column. The
+  labels are identical to the two output files, so those files are not committed.
+- The labelling was done outside the pipeline; see [ADR 0007](adr/0007-risk-labels-from-chat-apps.md).
 
 | | GPT low | GPT high |
 | --- | ---: | ---: |

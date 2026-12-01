@@ -31,7 +31,8 @@ costs.
 ## Consequences
 
 - The labelling is not exactly reproducible: the chat apps do not expose temperature or a seed,
-  do not show how they processed the uploaded file, and the models may be updated. The paper reports the models, dates and request text.
+  do not show how they processed the uploaded file, and the models may be updated. The paper
+  reports the models, dates and request text.
 - The `label` stage is not built, and labelling makes no `llm.chat` calls.
 - The human validation sample (W1-T4) is the only check that the labels match human judgement, so
   it is required. Its targets (decision D4: κ ≥ 0.60, high-risk recall ≥ 0.90) are fixed before
