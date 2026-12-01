@@ -44,7 +44,8 @@ status, with the date and the evidence (test, PR or output file).
   (ruff and pytest on every push to `main` and every PR) was added on 2026-11-30. Still to do: confirm it runs
   on a push and on a test PR, and have a repository admin add protection on `main` against force-pushes and
   deletion, and allow squash merges only.
-- [ ] Data contracts document (F3) and data card (F4).
+- [ ] Data contracts document (F3) and data card (F4). Draft data card `docs/data-card.md` added
+  2026-11-30; waiting for review by all owners.
 - [x] Test scaffolding: stubbed-model fixture, cache and parsing tests, end-to-end stage test (F1).
 - [x] Judge parsing tests and strict parsers for scores, choices and yes/no answers (W3-T2,
   2026-11-30). Verified: `tests/test_judges.py`, 58 cases. Unclear answers are recorded as invalid;
@@ -58,7 +59,8 @@ status, with the date and the evidence (test, PR or output file).
 
 ## Data and results
 
-- [ ] Risk rubric and validation targets (W1-T1, D4).
+- [ ] Risk rubric and validation targets (W1-T1, D4). Draft rubric `docs/risk-rubric.md` added
+  2026-11-30; waiting for approval by all four owners. D4 still open.
 - [ ] `label` stage with two labeler models (W1-T3, D6).
 - [ ] Human validation sample of about 40 messages, κ and high-risk recall reported (W1-T4).
 - [ ] Pilot of 10 messages per level passes the pilot gate (M2, W3-T4a).
