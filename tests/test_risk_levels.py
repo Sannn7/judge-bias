@@ -10,9 +10,9 @@ from judge_bias.checklist import CHECKLIST, RISK_LEVELS
 
 PACKAGE = Path(checklist.__file__).parent
 
-# checklist.py holds the one definition. analyze.py still lists the old three levels until the
-# two-level analysis (W4-T1, PR #5) is merged; remove it from this set then.
-NOT_YET_MIGRATED = {"checklist.py", "analyze.py"}
+# checklist.py holds the one definition; every other module must import it. analyze.py was
+# exempt until the two-level analysis (W4-T1, PR #5) was merged.
+NOT_YET_MIGRATED = {"checklist.py"}
 
 # Two or more level names in a row inside a tuple or list, e.g. ("low", "high") or ["low", "medium"]
 HAND_LISTED_LEVELS = re.compile(r"""[\[(]\s*['"](low|medium|high)['"]\s*,\s*['"](low|medium|high)['"]""")
