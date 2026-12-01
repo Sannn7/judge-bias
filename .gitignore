@@ -3,6 +3,8 @@ cache/
 outputs/
 data/*
 !data/demo_messages_SYNTHETIC.csv
+!data/MentalBench-100K-GPT-Claude-Annotated.csv.gz
+!data/MentalBench_sample_150_full.csv
 __pycache__/
 .DS_Store
 .superpowers/

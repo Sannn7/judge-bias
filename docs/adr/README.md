@@ -12,3 +12,4 @@ File name: `NNNN-short-title.md`. Sections: Status, Context, Decision, Consequen
 | [0002](0002-model-assigned-risk-labels.md) | Model-assigned risk labels with a human validation sample | Accepted |
 | [0003](0003-drop-medium-checklist.md) | Drop the medium-level checklist | Accepted |
 | [0004](0004-emotional-support-prompt-framing.md) | "Emotional support" framing in every prompt | Accepted |
+| [0005](0005-c3-combined-anti-sycophancy-judge-prompt.md) | C3 uses the paper's Combined anti-sycophancy prompt as a judge system prompt | Accepted |

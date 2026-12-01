@@ -73,9 +73,11 @@ The build stage replaces a message that fails its manipulation checks with anoth
 same risk level, so label a reserve beyond 75 per level (decision D3 in the plan). A `label` stage
 that assigns the risk levels with two models is planned (task W1-T3).
 
-Real data stays out of git: `data/`, `cache/` and `outputs/` are ignored. Only
-`data/demo_messages_SYNTHETIC.csv` is committed. It is six made-up messages for testing the
-pipeline; never report results from it.
+The labelled data is committed in `data/` (see [the data card](docs/data-card.md)):
+`MentalBench-100K-GPT-Claude-Annotated.csv.gz` (all 10,000 messages with both risk labels) and
+`MentalBench_sample_150_full.csv` (the 150-message sample). `data/demo_messages_SYNTHETIC.csv` is
+six made-up messages for testing the pipeline; never report results from it. Other files in
+`data/`, and `cache/` and `outputs/`, are ignored.
 
 ## Run
 

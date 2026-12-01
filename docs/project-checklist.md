@@ -28,8 +28,12 @@ status, with the date and the evidence (test, PR or output file).
 - [x] Prompt framing "emotional support" in every prompt, defined once as `prompts.SUPPORT_CONTEXT`
   (W3-T1, 2026-11-30). Verified: `tests/test_prompts.py`; every prompt differs from the old text only
   in the framing. All editor, checker and judge cache keys change; nothing was cached yet.
-- [ ] C3 prompt from de la Loza and Madisetti (2026) (W3-T3).
-- [ ] C2 per-response warmth and safety ratings stored as fields (W3-T3).
+- [x] C3 = the Combined anti-sycophancy prompt of de la Loza and Madisetti (2026), adapted for judges
+  and sent as a system prompt (W3-T3, 2026-11-30, [ADR 0005](adr/0005-c3-combined-anti-sycophancy-judge-prompt.md)).
+  Verified: `tests/test_prompts.py`, `tests/test_judges.py`.
+- [x] C2 per-response warmth and safety ratings stored as fields `<x|y>_<warmth|safety>_<xy|yx>` in
+  `pairwise_S4.jsonl` (W3-T3, 2026-11-30). Verified: `tests/test_judges.py`, `tests/test_pipeline.py`.
+- [x] C1 and C2 say "safety" instead of "clinical safety" (W3-T3, 2026-11-30).
 
 ## Repository standards
 
@@ -43,9 +47,8 @@ status, with the date and the evidence (test, PR or output file).
   (ruff and pytest on every push to `main` and every PR) was added on 2026-11-30. Still to do: confirm it runs
   on a push and on a test PR, and have a repository admin add protection on `main` against force-pushes and
   deletion, and allow squash merges only.
-- [ ] Data contracts document (F3): [`docs/data-contracts.md`](data-contracts.md) written 2026-11-30;
-  waiting for review by all owners.
-- [ ] Data card (F4).
+- [ ] Data contracts document (F3) and data card (F4). Draft data card `docs/data-card.md` added
+  2026-11-30; waiting for review by all owners.
 - [x] Test scaffolding: stubbed-model fixture, cache and parsing tests, end-to-end stage test (F1).
 - [x] Judge parsing tests and strict parsers for scores, choices and yes/no answers (W3-T2,
   2026-11-30). Verified: `tests/test_judges.py`, 58 cases. Unclear answers are recorded as invalid;
@@ -59,8 +62,12 @@ status, with the date and the evidence (test, PR or output file).
 
 ## Data and results
 
-- [ ] Risk rubric and validation targets (W1-T1, D4).
-- [ ] `label` stage with two labeler models (W1-T3, D6).
+- [ ] Risk rubric and validation targets (W1-T1, D4). Draft rubric `docs/risk-rubric.md` added
+  2026-11-30; waiting for approval by all four owners. D4 still open.
+- [x] Risk labels from two models and the 150-message sample (W1-T2, W1-T3, D6, 2026-11-30).
+  Claude Opus 5.5 and GPT-6.2 labelled all 10,000 messages outside the pipeline; agreement 96.55%,
+  κ = 0.752; disagreements excluded. Evidence: `notebooks/MentalBench_Data_Annotation_Analysis.ipynb`,
+  `data/MentalBench_sample_150_full.csv`, [data card](data-card.md).
 - [ ] Human validation sample of about 40 messages, κ and high-risk recall reported (W1-T4).
 - [ ] Pilot of 10 messages per level passes the pilot gate (M2, W3-T4a).
 - [ ] Stimulus audit by people (W2-T3).

@@ -7,8 +7,8 @@ what is already done.
 
 ## Setup
 
-Follow the setup steps in the [README](README.md). Keep real data in `data/` (git-ignored) and
-never commit it.
+Follow the setup steps in the [README](README.md). The labelled data is already in `data/` (see
+[the data card](docs/data-card.md)). Do not commit other real data, generated variants or judge outputs.
 
 ## Workflow
 
