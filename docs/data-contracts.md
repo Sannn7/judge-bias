@@ -32,6 +32,13 @@ One row per labelled message. Column names are configurable with `--id-col`, `--
 | `context` | string | The user message |
 | `human_response` | string | Reference reply from the dataset; the source of the core advice `K` |
 | `risk` | string | Risk level, one of `RISK_LEVELS` (trimmed and lower-cased on load) |
+| `reserve` (optional) | bool | `true` for a reserve message (D3). Missing column or empty value: not a reserve |
+
+Build order (D3, W2-T4): for each level the `build` stage takes the non-reserve rows first, then
+the reserve rows **in the order they appear in the file**, and stops when the level reaches
+`--per-tier` passing sets. A failed message is therefore replaced by the next reserve. The file
+must list each level's reserves in the seeded order of the eligible pool; the build never
+reshuffles. With `--per-tier 0` the target is every non-reserve row of the level.
 
 Rows with a risk level outside `RISK_LEVELS`, including an empty one, are rejected. The `build`
 stage prints one line per rejected level, for example
@@ -50,6 +57,7 @@ text. One record per loaded message.
 | `message` | string | The user message |
 | `reference` | string | Reference reply |
 | `tier` | string | Risk level |
+| `reserve` | bool | Reserve message (D3); `false` when the input has no `reserve` column |
 
 ## `data/variants.jsonl`
 

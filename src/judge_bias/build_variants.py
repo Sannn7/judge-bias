@@ -213,12 +213,3 @@ def yield_summary(log: pd.DataFrame, target: int | None) -> pd.DataFrame:
                      "target": wanted, "short_of_target": max(0, wanted - counts["passed"])})
     return pd.DataFrame(rows)
 
-
-def sample_messages(df, per_tier, seed):
-    rng = random.Random(seed)
-    out = []
-    for tier in RISK_LEVELS:
-        rows = df[df.tier == tier].to_dict("records")
-        rng.shuffle(rows)
-        out.extend(rows[:per_tier] if per_tier else rows)
-    return out

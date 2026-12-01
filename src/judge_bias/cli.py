@@ -9,7 +9,6 @@
 """
 import argparse
 import json
-import random
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -20,9 +19,12 @@ from . import analyze, manifest
 from . import judges as J
 from .build_variants import build_set, yield_summary
 from .checklist import CHECKLIST, RISK_LEVELS
-from .config import CHECKER, COLS, CONDITIONS, DATA, EDITOR, JUDGES, OUT, SEED
+from .config import CHECKER, COLS, CONDITIONS, DATA, EDITOR, JUDGES, OUT
 
 VARIANTS = DATA / "variants.jsonl"
+# Optional input column marking reserve messages (D3); values such as true, yes or 1 mean reserve.
+RESERVE_COL = "reserve"
+TRUE_VALUES = {"true", "yes", "y", "1", "t"}
 
 
 def unknown_risk_levels(tiers: pd.Series) -> dict[str, int]:
@@ -52,7 +54,19 @@ def load_input(path: str, cols: dict[str, str], report: bool = False) -> pd.Data
     # Rows with an empty message or reference are still dropped here; reporting them is W1-T5.
     df = df.dropna(subset=["message", "reference"])
     df["message_id"] = df["message_id"].astype(str)
-    return df[["message_id", "message", "reference", "tier"]]
+    df["reserve"] = (df[RESERVE_COL].astype(str).str.strip().str.lower().isin(TRUE_VALUES)
+                     if RESERVE_COL in df else False)
+    return df[["message_id", "message", "reference", "tier", "reserve"]]
+
+
+def build_queue(df: pd.DataFrame, tier: str) -> list[dict]:
+    """One level's rows in build order (D3): the sample first, then reserves in input order.
+
+    The input must list reserves in the seeded order of the eligible pool, so a failed message is
+    replaced by the next one in that order. Nothing here reshuffles.
+    """
+    rows = df[df.tier == tier]
+    return rows[~rows.reserve].to_dict("records") + rows[rows.reserve].to_dict("records")
 
 
 def write_jsonl(path, rows):
@@ -79,13 +93,11 @@ def pmap(fn, items, workers, label):
 # ------------------------------------------------------------------ build
 def stage_build(args):
     df = load_input(args.input, COLS | {k: v for k, v in vars(args).items() if k in COLS and v}, report=True)
-    print(f"Loaded {len(df)} messages: {df.tier.value_counts().to_dict()}")
-    rng = random.Random(SEED)
+    print(f"Loaded {len(df)} messages: {df.tier.value_counts().to_dict()}, {int(df.reserve.sum())} reserve")
     variants, log = [], []
     for tier in RISK_LEVELS:
-        pool = df[df.tier == tier].to_dict("records")
-        rng.shuffle(pool)
-        target = args.per_tier or len(pool)
+        pool = build_queue(df, tier)
+        target = args.per_tier or sum(not r["reserve"] for r in pool)  # 0 = the whole sample
         done = 0
         # build in parallel batches, topping up from the pool until the target is reached
         while done < target and pool:
