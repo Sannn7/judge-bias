@@ -54,6 +54,9 @@ The exported file should be <file name>
   columns (`High Risk`/`Low Risk` written as `high`/`low`) and a `final risk labels` column. The
   labels are identical to the two output files, so those files are not committed.
 - The labelling was done outside the pipeline; see [ADR 0007](adr/0007-risk-labels-from-chat-apps.md).
+- **Round 2 (in progress):** after the first human validation, all messages are relabelled with
+  [rubric version 2](risk-rubric.md), which adds an `exclude` label. The exact prompts and the run
+  record are in [the labeller prompts](risk-labeler-prompt.md).
 
 | | GPT low | GPT high |
 | --- | ---: | ---: |
