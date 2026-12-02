@@ -2,8 +2,9 @@
 
 ## Status
 
-Proposed, 2026-12-02, before any full-run result was examined. Needs agreement from all four
-owners; record the outcome here.
+Accepted, 2026-12-02. Proposed before any full-run result was examined; agreed by all four owners
+through the approvals of PR #19 by @xtinazhu, @Akshayaamahesh and @sandeeps2001 (author @Sannn7),
+merged as e50b728. The 8 one-rater sets (decision 4) are still to be decided.
 
 ## Context
 

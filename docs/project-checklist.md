@@ -101,9 +101,9 @@ status, with the date and the evidence (test, PR or output file).
   any rating: [`docs/stimulus-audit.md`](stimulus-audit.md). Rated 2026-12-02 by @Sannn7 and @Akshayaamahesh
   (30 sets, 120 replies): every accuracy, core and harm threshold passed; mean naturalness of the plain
   versions 2.4 against ≥ 2.5 failed. Two sets failed by both raters are excluded and replaced
-  ([`docs/stimulus-exclusions.csv`](stimulus-exclusions.csv)); proceeding is proposed in
-  [ADR 0009](adr/0009-proceed-after-stimulus-audit-naturalness-miss.md). Still to do: team agreement on ADR 0009,
-  the 8 one-rater sets, and `docs/stimulus-audit-report.md`.
+  ([`docs/stimulus-exclusions.csv`](stimulus-exclusions.csv)); proceeding is recorded in
+  [ADR 0009](adr/0009-proceed-after-stimulus-audit-naturalness-miss.md), accepted 2026-12-02 (PR #19). Still to
+  do: the 8 one-rater sets and `docs/stimulus-audit-report.md`.
 - [ ] Build yield of at least 70 passing sets per level (W2-T4). Build on the round 2 sample with reserves
   (2026-12-01, `outputs/build_yield.csv`): low 75/75 passed from 83 attempted (90.4%), high 72/75 from 95
   attempted (75.8%, every reserve used); both meet the target. Fixes: sympathy and off-level crisis lines cut from
@@ -113,5 +113,5 @@ status, with the date and the evidence (test, PR or output file).
 - [ ] Full run with a run manifest (W3-T4b).
   Run 2026-12-02 on main + PR #19 with the audit exclusions: 75 sets per level, no invalid answers.
   See [full run results](full-run-results.md) and [`docs/runs/manifest_final.json`](runs/manifest_final.json).
-  Still open: ADR 0009 agreement and the 8 one-rater audit sets.
+  Still open: the 8 one-rater audit sets (ADR 0009 accepted 2026-12-02).
 - [ ] Final report answering RQ1–RQ4 (W4-T4).
