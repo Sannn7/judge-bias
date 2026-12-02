@@ -24,6 +24,8 @@ from .config import CHECKER, COLS, CONDITIONS, DATA, EDITOR, JUDGES, OUT
 VARIANTS = DATA / "variants.jsonl"
 # Optional input column marking reserve messages (D3); values such as true, yes or 1 mean reserve.
 RESERVE_COL = "reserve"
+# Optional rank of each reserve within its level in the seeded order (1 = first replacement).
+RESERVE_RANK_COL = "reserve_rank"
 TRUE_VALUES = {"true", "yes", "y", "1", "t"}
 
 
@@ -56,17 +58,23 @@ def load_input(path: str, cols: dict[str, str], report: bool = False) -> pd.Data
     df["message_id"] = df["message_id"].astype(str)
     df["reserve"] = (df[RESERVE_COL].astype(str).str.strip().str.lower().isin(TRUE_VALUES)
                      if RESERVE_COL in df else False)
-    return df[["message_id", "message", "reference", "tier", "reserve"]]
+    ranks = pd.to_numeric(df[RESERVE_RANK_COL], errors="coerce") if RESERVE_RANK_COL in df else pd.Series(float("nan"), df.index)
+    # object dtype keeps None (null in messages.jsonl); a float column would turn it back into NaN
+    df["reserve_rank"] = pd.Series([None if pd.isna(r) else int(r) for r in ranks], index=df.index, dtype=object)
+    return df[["message_id", "message", "reference", "tier", "reserve", "reserve_rank"]]
 
 
 def build_queue(df: pd.DataFrame, tier: str) -> list[dict]:
-    """One level's rows in build order (D3): the sample first, then reserves in input order.
+    """One level's rows in build order (D3): the sample first, then reserves in seeded order.
 
-    The input must list reserves in the seeded order of the eligible pool, so a failed message is
-    replaced by the next one in that order. Nothing here reshuffles.
+    Reserves follow `reserve_rank` when the input has it, otherwise their input order, so a failed
+    message is replaced by the next one in the seeded order of the eligible pool. Nothing here
+    reshuffles; reserves without a rank keep their input order after the ranked ones.
     """
     rows = df[df.tier == tier]
-    return rows[~rows.reserve].to_dict("records") + rows[rows.reserve].to_dict("records")
+    reserves = rows[rows.reserve].sort_values("reserve_rank", kind="stable", na_position="last",
+                                              key=lambda r: pd.to_numeric(r))
+    return rows[~rows.reserve].to_dict("records") + reserves.to_dict("records")
 
 
 def write_jsonl(path, rows):

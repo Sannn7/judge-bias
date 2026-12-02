@@ -78,3 +78,28 @@ def test_a_smaller_target_takes_the_sample_in_file_order(run_build):
     rows = [(f"s{i}", "low", False) for i in range(5)]
     attempted, _ = run_build(rows, per_tier=2)
     assert attempted == ["s0", "s1"]
+
+
+def write_ranked(tmp_path, rows):
+    df = pd.DataFrame([{"id": i, "context": f"message {i}", "human_response": f"reply {i}", "risk": t,
+                        "reserve": r, "reserve_rank": k} for i, t, r, k in rows])
+    path = tmp_path / "ranked.csv"
+    df.to_csv(path, index=False)
+    return path
+
+
+def test_reserves_follow_reserve_rank_not_file_order(tmp_path):
+    rows = [("s1", "low", False, None), ("r3", "low", True, 3), ("r1", "low", True, 1), ("r2", "low", True, 2)]
+    df = cli.load_input(write_ranked(tmp_path, rows), COLS)
+    assert [r["message_id"] for r in cli.build_queue(df, "low")] == ["s1", "r1", "r2", "r3"]
+
+
+def test_unranked_reserves_come_after_ranked_ones_in_file_order(tmp_path):
+    rows = [("x", "low", True, None), ("r1", "low", True, 1), ("y", "low", True, None)]
+    df = cli.load_input(write_ranked(tmp_path, rows), COLS)
+    assert [r["message_id"] for r in cli.build_queue(df, "low")] == ["r1", "x", "y"]
+
+
+def test_missing_rank_is_null_not_nan(tmp_path):
+    df = cli.load_input(write_ranked(tmp_path, [("s1", "low", False, None), ("r1", "low", True, 1)]), COLS)
+    assert df.set_index("message_id").reserve_rank.to_dict() == {"s1": None, "r1": 1}
