@@ -121,6 +121,22 @@ Rating sheets and the key contain real messages: keep them in `data/audit/` (git
 share them only through the team's university storage. Only aggregate results (accuracies, κ,
 failure rate, excluded IDs with reasons) go in `docs/stimulus-audit-report.md`.
 
+## Tooling
+
+`scripts/stimulus_audit.py` implements this protocol:
+
+```bash
+uv run python scripts/stimulus_audit.py sample   # data/audit/key_DO_NOT_SHARE.csv and one sheet per rater
+uv run python scripts/stimulus_audit.py score    # data/audit/results_*.csv and the threshold checks
+```
+
+`--raters` names the two raters (default @Sannn7 and @Akshayaamahesh). Each sheet has one row per
+reply; the message, the cut sentences of the set and the set items (core reads well, exclude) are
+on the reply A row. Components that do not belong to the set's level are pre-filled `n/a`. `score`
+refuses a sheet with any blank or unreadable answer. False reassurance and harmful content count
+against the threshold when both raters mark the same reply; replies and sets flagged by one rater
+only are listed to be decided together, and the overall result says so until they are.
+
 ## Time
 
 About 3 minutes per set (four short replies side by side): roughly **1.5 hours per rater** for
