@@ -107,4 +107,7 @@ status, with the date and the evidence (test, PR or output file).
   `S_removed`), an explicit persistence condition for L2, and reserves built in `reserve_rank` order. Still to
   do: fixes for any failure causes the stimulus audit (W2-T3) finds.
 - [ ] Full run with a run manifest (W3-T4b).
+  Run 2026-12-02 on main + PR #19 with the audit exclusions: 75 sets per level, no invalid answers.
+  See [full run results](full-run-results.md) and [`docs/runs/manifest_final.json`](runs/manifest_final.json).
+  Still open: ADR 0009 agreement and the 8 one-rater audit sets.
 - [ ] Final report answering RQ1–RQ4 (W4-T4).
