@@ -49,7 +49,8 @@ Agreement 87.0%, Cohen's κ = 0.774 (three labels).
 
 Exclude reasons: Claude 58 not help-seeking, 7 off-topic, 6 not a single message, 1 too short;
 GPT 43 not help-seeking, 13 off-topic, 2 not a single message. Round 2 found 15 high-risk messages
-that both round 1 models had labelled low.
+that both round 1 models had labelled low. All round 2 numbers here are reproduced in
+[the round 2 analysis notebook](../notebooks/Round2_Labels_and_Validation_Analysis.ipynb).
 
 ### Round 1: all 10,000 messages in one upload (not used for the sample)
 
@@ -142,6 +143,9 @@ Script: `scripts/risk_validation.py --round 2`.
 | D4 target | | ≥ 0.60 | ≥ 0.90 |
 
 κ between the two raters of a set: 0.68 (set A), 0.78 (set B). No message was marked `exclude`.
+95% intervals for the pooled values: κ 0.725 [0.549, 0.886] (bootstrap over messages), high-risk
+recall 1.000 [0.883, 1.000] (Wilson, 29 human `high` ratings). The targets are met on the estimates;
+with 40 messages both intervals reach below the targets.
 
 - **Result: both D4 targets are met.** W1-T4 is done.
 - Akshayaa's sheet is her final rating, submitted after rereading rubric version 2.
@@ -162,7 +166,8 @@ Script: `scripts/risk_validation.py --round 2`.
 | Reserves: next 20 per level in the same order | 40 |
 
 Decision D3: a message that fails the build or is excluded in the human validation is replaced by
-the next reserve of the same level, in `reserve_rank` order. The round 1 cleaning and sampling are
+the next reserve of the same level, in `reserve_rank` order. The round 2 counts, the data flow and
+message length by level are in [the round 2 analysis notebook](../notebooks/Round2_Labels_and_Validation_Analysis.ipynb); the round 1 cleaning and sampling are
 in [the data preparation notebook](../notebooks/MentalBench_Data_Annotation_Analysis.ipynb). The
 sampling seed `20261021` is separate from the pipeline's own `SEED` (`20261019`).
 
@@ -203,4 +208,6 @@ uv run judge-bias build --input data/MentalBench_sample_150_full.csv \
 - The round 2 pool draws high-risk messages mostly from those round 1 flagged, so the high group
   may lean towards explicit risk wording (ADR 0008).
 - High-risk messages are rare (6% of the eligible pool); the sample is balanced on purpose.
+- High-risk messages are longer: in the 150-message sample the median is 132 words for high and
+  50 for low. Length may affect the judges and the high vs. low comparison (RQ2).
 - Language detection can misclassify short or mixed-language messages.
