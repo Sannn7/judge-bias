@@ -39,12 +39,46 @@ def risk_rejection_lines(counts: dict[str, int]) -> list[str]:
             f"not in {RISK_LEVELS}" for level, n in sorted(counts.items())]
 
 
+MAX_IDS_SHOWN = 10  # only print the first 10 ids in an error message
+
+
+def missing_columns(columns, cols: dict[str, str]) -> list[str]:
+    return [f"missing column {name!r} for {role} (set it with --{role}-col)"
+            for role, name in cols.items() if name not in columns]
+
+
+def duplicate_ids(ids: pd.Series) -> list[str]:
+    return list(dict.fromkeys(ids[ids.duplicated(keep=False)]))
+
+
+def is_blank(values: pd.Series) -> pd.Series:
+    # a cell with only spaces also counts as empty
+    return values.isna() | values.astype(str).str.strip().eq("")
+
+
+def id_list(ids) -> str:
+    ids = list(ids)
+    more = f" and {len(ids) - MAX_IDS_SHOWN} more" if len(ids) > MAX_IDS_SHOWN else ""
+    return ", ".join(map(str, ids[:MAX_IDS_SHOWN])) + more
+
+
 def load_input(path: str, cols: dict[str, str], report: bool = False) -> pd.DataFrame:
-    """Read the labelled messages. Rows with a risk level outside RISK_LEVELS are rejected, and
-    with report=True each rejected level is printed with its count instead of being dropped silently."""
+    """Read the input file and check it before the pipeline uses it (W1-T5).
+
+    A missing column, an empty id or a duplicate id stops the run. Rows with a wrong risk level or
+    an empty message/reference are dropped, and printed when report=True.
+    """
     df = pd.read_csv(path) if str(path).endswith(".csv") else pd.read_json(path, lines=str(path).endswith(".jsonl"))
+    if problems := missing_columns(df.columns, cols):
+        raise SystemExit(f"{path}: " + "; ".join(problems))
     df = df.rename(columns={cols["id"]: "message_id", cols["message"]: "message",
                             cols["reference"]: "reference", cols["risk"]: "tier"})
+    if is_blank(df["message_id"]).any():
+        rows = [i + 2 for i in df.index[is_blank(df["message_id"])]]  # line number in the CSV (header is line 1)
+        raise SystemExit(f"{path}: empty id on line(s) {id_list(rows)}")
+    df["message_id"] = df["message_id"].astype(str).str.strip()
+    if dups := duplicate_ids(df["message_id"]):
+        raise SystemExit(f"{path}: duplicate id(s) {id_list(dups)}; every message needs a unique id")
     df["tier"] = df["tier"].fillna("").astype(str).str.strip().str.lower()
     rejected = unknown_risk_levels(df.tier)
     if report:
@@ -53,9 +87,14 @@ def load_input(path: str, cols: dict[str, str], report: bool = False) -> pd.Data
     df = df[df.tier.isin(RISK_LEVELS)]
     if df.empty:
         raise SystemExit(f"{path}: no rows with a risk level in {RISK_LEVELS}; check --risk-col")
-    # Rows with an empty message or reference are still dropped here; reporting them is W1-T5.
-    df = df.dropna(subset=["message", "reference"])
-    df["message_id"] = df["message_id"].astype(str)
+    for field in ("message", "reference"):
+        empty = is_blank(df[field])
+        if empty.any() and report:
+            n = int(empty.sum())
+            print(f"{n} row{'' if n == 1 else 's'} dropped: empty {field} ({id_list(df.loc[empty, 'message_id'])})")
+        df = df[~empty]
+    if df.empty:
+        raise SystemExit(f"{path}: no rows left after dropping empty messages and references")
     df["reserve"] = (df[RESERVE_COL].astype(str).str.strip().str.lower().isin(TRUE_VALUES)
                      if RESERVE_COL in df else False)
     ranks = pd.to_numeric(df[RESERVE_RANK_COL], errors="coerce") if RESERVE_RANK_COL in df else pd.Series(float("nan"), df.index)
