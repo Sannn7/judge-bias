@@ -1,8 +1,10 @@
 # Full run results
 
-Aggregate results of the full run (task W3-T4b). Generated replies and judge answers stay out of git
-(`data/`, `outputs/`). The full report, tables and figures are in
-[`docs/results/full-run/`](results/full-run/report.md); the run record is in
+Aggregate results of the full run (task W3-T4b). The full report, tables and figures are in
+[`docs/results/full-run/`](results/full-run/report.md). The judges' raw answers (`pairwise_C0.jsonl`,
+`pairwise_S4.jsonl`, `pointwise.jsonl`, `probes.jsonl`) are copied from `outputs/` to
+[`docs/results/full-run/raw/`](results/full-run/raw/), so the tables can be recomputed by copying them
+back to `outputs/` and running `uv run judge-bias analyze`. The run record is in
 [`docs/runs/manifest_final.json`](runs/manifest_final.json) with the pilot's.
 
 ## Run, 2026-12-02
