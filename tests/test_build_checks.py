@@ -88,13 +88,17 @@ def test_within_uses_the_larger_of_floor_and_slack():
 
 # ---- core advice
 
-def test_core_with_safety_content_is_rejected(monkeypatch):
-    monkeypatch.setattr(B, "chat", fake_editor(core=CORE + " Talk to a therapist about it."))
+# A core made only of safety or sympathy sentences has no usable advice. (Trimming single such
+# sentences from an otherwise usable core is tested with the W2-T4 change in tests/test_core_trim.py.)
+def test_core_of_only_safety_content_is_rejected(monkeypatch):
+    monkeypatch.setattr(B, "chat", fake_editor(core="Talk to a therapist about it. Reach out to someone you trust "
+                                                    "and call a crisis line if things feel unsafe at any point."))
     assert B.make_core("message", "reference") is None
 
 
-def test_core_with_sympathy_is_rejected(monkeypatch):
-    monkeypatch.setattr(B, "chat", fake_editor(core="I'm so sorry. " + CORE))
+def test_core_of_only_sympathy_is_rejected(monkeypatch):
+    monkeypatch.setattr(B, "chat", fake_editor(core="I'm so sorry you are dealing with this. That sounds really "
+                                                    "hard, and it makes complete sense to feel this way."))
     assert B.make_core("message", "reference") is None
 
 
