@@ -182,10 +182,10 @@ overwritten.
 | Field | Type | Content |
 | --- | --- | --- |
 | `run_id` | string | Start time plus the run's position in the list |
-| `status` | string | `running` while the stages run, then `completed` or `failed`. A run killed outright (for example SIGKILL or a dropped Colab runtime) cannot record its end; the next run on the same host marks it `interrupted` once its process is gone |
+| `status` | string | `running` while the stages run, then `completed`, `failed` (an error) or `interrupted` (stopped on purpose: Ctrl-C, SIGTERM from `kill`, or SIGHUP when the terminal closes). A run killed outright (for example SIGKILL or a dropped Colab runtime) cannot record its end; the next run on the same host marks it `interrupted` once its process is gone |
 | `host`, `pid` | string, int | Machine and process that ran it, used to detect interrupted runs |
 | `started_at`, `finished_at` | string | UTC times (ISO 8601) |
-| `error` | string or null | Exception type and message for a failed or interrupted run |
+| `error` | string or null | Exception type and message for a failed run; for an interrupted run, what stopped it (for example `stopped by SIGTERM`) |
 | `arguments` | object | The command-line arguments (stage, input, per-tier, judges, workers, columns) |
 | `input` | object | `path` and `sha256` of the `--input` file; both `null` for stages without one |
 | `settings` | object | `SEED`, model roles, repeats, `LENGTH_TOL`, `SPAN_RETRIES`, `CONDITIONS`, `COLS` from `config.py` |

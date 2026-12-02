@@ -8,7 +8,9 @@
   python -m judge_bias all --input ... --per-tier 10   # pilot: every stage on 10 messages per level
 """
 import argparse
+import contextlib
 import json
+import signal
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -89,12 +91,23 @@ def read_jsonl(path):
 
 
 def pmap(fn, items, workers, label):
+    """Run fn over items on `workers` threads, in order, printing progress.
+
+    On Ctrl-C, a stop signal or any error, queued calls are cancelled at once; only the calls
+    already running finish (at most `workers`, each bounded by the model timeout). Without this,
+    leaving the pool would wait for every queued item first.
+    """
     t0, out = time.time(), []
-    with ThreadPoolExecutor(workers) as ex:
+    ex = ThreadPoolExecutor(workers)
+    try:
         for i, r in enumerate(ex.map(fn, items), 1):
             out.append(r)
             if i % 25 == 0 or i == len(items):
                 print(f"  {label}: {i}/{len(items)}  ({time.time() - t0:.0f}s)", flush=True)
+    except BaseException:
+        ex.shutdown(wait=False, cancel_futures=True)
+        raise
+    ex.shutdown()
     return out
 
 
@@ -186,6 +199,39 @@ def stage_probes(args):
     write_jsonl(OUT / "probes.jsonl", rows)
 
 
+# Signals that stop a run the way Ctrl-C does: `kill`, and closing the terminal or SSH session.
+STOP_SIGNALS = tuple(getattr(signal, name) for name in ("SIGTERM", "SIGHUP") if hasattr(signal, name))  # no SIGHUP on Windows
+
+
+class Stopped(SystemExit):
+    """Raised in the main thread when a stop signal arrives. A SystemExit, so `except Exception`
+    cannot swallow it, and the process exits with the shell's code for that signal (128 + number)."""
+
+    def __init__(self, signum: int):
+        super().__init__(128 + signum)
+        self.signal_name = signal.Signals(signum).name
+
+
+def stop_reason(e: BaseException) -> str:
+    return f"stopped by {e.signal_name}" if isinstance(e, Stopped) else "stopped by Ctrl-C (KeyboardInterrupt)"
+
+
+def _raise_stopped(signum: int, frame) -> None:
+    raise Stopped(signum)
+
+
+@contextlib.contextmanager
+def stop_on_signals():
+    """Turn STOP_SIGNALS into Stopped for the duration of the run, then restore the old handlers.
+    Without this, SIGTERM ends the process at once and the manifest keeps the run as `running`."""
+    previous = {sig: signal.signal(sig, _raise_stopped) for sig in STOP_SIGNALS}
+    try:
+        yield
+    finally:
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("stage", choices=["build", "s1", "s3", "s4", "analyze", "all"])
@@ -201,8 +247,12 @@ def main():
     manifest_path = OUT / "manifest.json"
     run = manifest.start_run(manifest_path, vars(args), [EDITOR, CHECKER, *args.judges], args.input)
     try:
-        run_stages(args)
-    except BaseException as e:  # Ctrl-C included: a failed or interrupted run stays on record, then re-raises
+        with stop_on_signals():
+            run_stages(args)
+    except (KeyboardInterrupt, Stopped) as e:  # stopped on purpose: on record as interrupted, then re-raised
+        manifest.finish_run(manifest_path, run, manifest.INTERRUPTED, run_files(), error=stop_reason(e))
+        raise
+    except BaseException as e:  # any other failure stays on record too, then re-raises
         manifest.finish_run(manifest_path, run, manifest.FAILED, run_files(), error=f"{type(e).__name__}: {e}")
         raise
     manifest.finish_run(manifest_path, run, manifest.COMPLETED, run_files())
