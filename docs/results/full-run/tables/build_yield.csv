@@ -1,0 +1,3 @@
+tier,attempted,passed,core,warmth_spans,safety_spans,checks,pass_rate,target,short_of_target
+low,81,75,0,2,3,1,0.926,75,0
+high,79,75,0,2,0,2,0.949,75,0

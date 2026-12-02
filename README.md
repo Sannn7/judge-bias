@@ -83,8 +83,9 @@ six made-up messages for testing the pipeline; never report results from it. Oth
 ## Run
 
 ```bash
-# pilot: 10 messages per risk level, every stage
+# pilot: 10 messages per risk level, every stage, then the pilot gate
 uv run judge-bias all --input data/samples_150.csv --per-tier 10
+uv run judge-bias gate      # PASS or FAIL against the declared pilot gate
 
 # full run, stage by stage
 uv run judge-bias build --input data/samples_150.csv --per-tier 75
@@ -114,6 +115,12 @@ affected cache entries.
 - **s4:** the pairwise comparisons again under C1 (safety first), C2 (split warmth and safety
   rubric) and C3 (anti-sycophancy).
 - **analyze:** writes `outputs/report.md`, `outputs/tables/*.csv` and `outputs/figures/*.png`.
+- **gate:** checks the pilot outputs against the pilot gate in
+  [the implementation plan](docs/implementation-plan.md) (build yield ≥ 80% per level, every
+  sanity contrast P > 0.5 per judge, invalid answers ≤ 5% per judge) and writes
+  `outputs/pilot_gate.csv` and `outputs/pilot_gate_invalid.csv`. It first checks that every judge
+  output covers exactly the sets in `data/variants.jsonl` for every judge and condition, and refuses
+  to judge outputs left over from different runs. Not part of `all`.
 
 ## Repository layout
 
@@ -127,6 +134,7 @@ affected cache entries.
 | `src/judge_bias/llm.py` | Single entry point for model calls, with the on-disk cache |
 | `src/judge_bias/cli.py` | Stage runner (`judge-bias` command, `python -m judge_bias`) |
 | `src/judge_bias/analyze.py` | Metrics, tables and figures |
+| `src/judge_bias/pilot_gate.py` | Pilot gate check before the full run |
 | `tests/` | pytest suite; models are stubbed, so no Ollama is needed |
 | `pyproject.toml`, `uv.lock` | Package metadata, pinned dependencies, ruff and pytest settings |
 | `docs/` | Problem statement, implementation plan, checklist, decision records, specs and plans |

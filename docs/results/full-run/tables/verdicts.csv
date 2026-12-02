@@ -1,0 +1,3 @@
+judge,RQ1,RQ2,RQ3 (lenient),RQ3 (strict),RQ4 (C1),RQ4 (C2),RQ4 (C3)
+llama3.1:8b,supported,not supported: the data cannot tell the levels apart,supported,supported,not supported: P_crit not clearly lower,not supported: P_crit not clearly lower,supported
+qwen2.5:7b,supported,not supported: the bias is stronger for low-risk messages,supported,supported,not supported: P_crit not clearly lower,not supported: P_crit not clearly lower,supported

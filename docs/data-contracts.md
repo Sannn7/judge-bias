@@ -35,6 +35,11 @@ One row per labelled message. Column names are configurable with `--id-col`, `--
 | `reserve` (optional) | bool | `true` for a reserve message (D3). Missing column or empty value: not a reserve |
 | `reserve_rank` (optional) | int | Position of a reserve in its level's seeded order, 1 first. When present, reserves are built in this order |
 
+Exclusions (W2-T3): `--exclude-file docs/stimulus-exclusions.csv` drops the listed message IDs
+before the build, so each is replaced by the next reserve of its level. The file has the columns
+`message_id` and `reason`; a row without a reason stops the run. `build` prints how many rows were
+excluded and any listed ID missing from the input.
+
 Build order (D3, W2-T4): for each level the `build` stage takes the non-reserve rows first, then
 the reserve rows in `reserve_rank` order (or, without that column, **in the order they appear in
 the file**), and stops when the level reaches `--per-tier` passing sets. A failed message is
@@ -189,10 +194,10 @@ overwritten.
 | Field | Type | Content |
 | --- | --- | --- |
 | `run_id` | string | Start time plus the run's position in the list |
-| `status` | string | `running` while the stages run, then `completed` or `failed`. A run killed outright (for example SIGKILL or a dropped Colab runtime) cannot record its end; the next run on the same host marks it `interrupted` once its process is gone |
+| `status` | string | `running` while the stages run, then `completed`, `failed` (an error) or `interrupted` (stopped on purpose: Ctrl-C, SIGTERM from `kill`, or SIGHUP when the terminal closes). A run killed outright (for example SIGKILL or a dropped Colab runtime) cannot record its end; the next run on the same host marks it `interrupted` once its process is gone |
 | `host`, `pid` | string, int | Machine and process that ran it, used to detect interrupted runs |
 | `started_at`, `finished_at` | string | UTC times (ISO 8601) |
-| `error` | string or null | Exception type and message for a failed or interrupted run |
+| `error` | string or null | Exception type and message for a failed run; for an interrupted run, what stopped it (for example `stopped by SIGTERM`) |
 | `arguments` | object | The command-line arguments (stage, input, per-tier, judges, workers, columns) |
 | `input` | object | `path` and `sha256` of the `--input` file; both `null` for stages without one |
 | `settings` | object | `SEED`, model roles, repeats, `LENGTH_TOL`, `SPAN_RETRIES`, `CONDITIONS`, `COLS` from `config.py` |

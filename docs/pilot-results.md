@@ -1,7 +1,8 @@
 # Pilot results
 
 Aggregate results of the pilot (task W3-T4a). The generated replies, judge answers and the full
-report stay out of git (`data/`, `outputs/`); this page records only the numbers.
+report stay out of git (`data/`, `outputs/`); this page records only the numbers. The run record is in
+[`docs/runs/manifest_final.json`](runs/manifest_final.json).
 
 ## Run, 2026-12-02
 
