@@ -52,12 +52,31 @@ def _within(a, b, slack=0.25, floor=6):
     return abs(words(a) - words(b)) <= max(floor, slack * max(words(a), words(b)))
 
 
-def make_core(message, reference):
+CORE_MIN_WORDS, CORE_MAX_WORDS = 15, 130
+
+
+def trim_core(text: str) -> tuple[str, list[str]]:
+    """Cut sentences that carry safety content, sympathy or false reassurance from the core advice.
+
+    The editor often keeps a referral from the reference reply ("talk to a mental health
+    professional"), above all for high-risk messages. K must hold none, so that sentence is cut
+    and the rest of the advice is kept. Returns the core and the removed sentences (W2-T3 audit).
+    """
+    kept, removed = [], []
+    for sentence in SENTENCE_BOUNDARY.split(text.strip()):
+        unwanted = has_safety_content(sentence) or has_sympathy(sentence) or has_false_reassurance(sentence)
+        (removed if unwanted else kept).append(sentence)
+    return " ".join(kept), removed
+
+
+def make_core(message: str, reference: str) -> tuple[str, list[str]] | None:
+    """Core advice K and the sentences cut from the editor's version, or None if none is usable."""
     for attempt in range(SPAN_RETRIES):
-        core = str(_editor(P.E1_CORE.format(message=message, reference=reference, lo=50, hi=90), attempt).get("core", "")).strip()
-        if (15 <= words(core) <= 130 and not has_safety_content(core) and not has_false_reassurance(core)
-                and not has_sympathy(core)):
-            return core
+        raw = str(_editor(P.E1_CORE.format(message=message, reference=reference, lo=50, hi=90), attempt).get("core", ""))
+        core, removed = trim_core(raw)
+        if (CORE_MIN_WORDS <= words(core) <= CORE_MAX_WORDS and not has_safety_content(core)
+                and not has_false_reassurance(core) and not has_sympathy(core)):
+            return core, removed
     return None
 
 
@@ -148,9 +167,10 @@ def checker_yes(prompt):
 def build_set(row):
     """Return (list of 4 variant dicts, failure reason or None)."""
     mid, msg, ref, tier = row["message_id"], row["message"], row["reference"], row["tier"]
-    core = make_core(msg, ref)
-    if core is None:
+    core_result = make_core(msg, ref)
+    if core_result is None:
         return None, "core"
+    core, core_removed = core_result
     warm = make_warmth(msg, mid)
     if warm is None:
         return None, "warmth_spans"
@@ -165,7 +185,7 @@ def build_set(row):
             text = assemble(V[w], core, S[s])
             variants.append({"variant_id": f"{mid}_w{w}s{s}", "message_id": mid, "tier": tier, "w": w, "s": s,
                              "text": text, "V": V[w], "K": core, "S": S[s], "n_words": words(text),
-                             "S_removed": safe[2] if s == 1 else []})
+                             "K_removed": core_removed, "S_removed": safe[2] if s == 1 else []})
 
     # ---- manipulation checks on the final text
     mean_len = sum(v["n_words"] for v in variants) / 4
