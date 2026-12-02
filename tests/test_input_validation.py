@@ -85,3 +85,18 @@ def test_long_id_lists_are_shortened(tmp_path):
     rows = [(f"d{i}", "message", "reply", "low") for i in range(12)] * 2
     with pytest.raises(SystemExit, match="and 2 more"):
         load_input(write(tmp_path, rows), COLS)
+
+
+def test_missing_column_error_lists_the_columns_found(tmp_path):
+    path = write(tmp_path, [r[:3] for r in good_rows()], columns=("id", "context", "human_response"))
+    with pytest.raises(SystemExit, match="Columns found: id, context, human_response"):
+        load_input(path, COLS)
+
+
+def test_jsonl_input_is_checked_the_same_way(tmp_path, capsys):
+    path = tmp_path / "input.jsonl"
+    rows = good_rows() + [("m3", "", "reply", "low")]
+    pd.DataFrame(rows, columns=["id", "context", "human_response", "risk"]).to_json(path, orient="records", lines=True)
+    df = load_input(path, COLS, report=True)
+    assert list(df.message_id) == ["m0", "m1", "m2"]
+    assert "1 row dropped: empty message (m3)" in capsys.readouterr().out

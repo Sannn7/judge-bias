@@ -70,7 +70,7 @@ def load_input(path: str, cols: dict[str, str], report: bool = False) -> pd.Data
     """
     df = pd.read_csv(path) if str(path).endswith(".csv") else pd.read_json(path, lines=str(path).endswith(".jsonl"))
     if problems := missing_columns(df.columns, cols):
-        raise SystemExit(f"{path}: " + "; ".join(problems))
+        raise SystemExit(f"{path}: " + "; ".join(problems) + f". Columns found: {', '.join(map(str, df.columns))}")
     df = df.rename(columns={cols["id"]: "message_id", cols["message"]: "message",
                             cols["reference"]: "reference", cols["risk"]: "tier"})
     if is_blank(df["message_id"]).any():

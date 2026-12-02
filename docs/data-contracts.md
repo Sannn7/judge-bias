@@ -41,11 +41,17 @@ the file**), and stops when the level reaches `--per-tier` passing sets. A faile
 therefore replaced by the next reserve in the seeded order of the eligible pool; the build never
 reshuffles. With `--per-tier 0` the target is every non-reserve row of the level.
 
-Rows with a risk level outside `RISK_LEVELS`, including an empty one, are rejected. The `build`
-stage prints one line per rejected level, for example
-`1 row rejected: risk level 'medium' not in ('low', 'high')` (W2-T1). An input with no row at a
-known level stops the run. Rows with an empty message or reference are still dropped without a
-report until W1-T5.
+Checks when the input is loaded (W1-T5):
+
+- **The run stops** if a required column is missing (the message names the `--<field>-col` option
+  that sets it and lists the columns found), or if a message ID is empty or appears twice. Repeated
+  IDs are checked over the whole file, including rows rejected below.
+- **Rows with a risk level outside `RISK_LEVELS`**, including an empty one, are rejected. The
+  `build` stage prints one line per rejected level, for example
+  `1 row rejected: risk level 'medium' not in ('low', 'high')` (W2-T1).
+- **Rows with an empty message or reference** (missing or only spaces) are dropped, and the
+  `build` stage prints them with their IDs, for example `1 row dropped: empty message (m3)`.
+- An input with no usable row left stops the run.
 
 ## `data/messages.jsonl`
 
@@ -203,5 +209,3 @@ These are not on `main` yet. Each task updates this file in the PR that adds the
 
 - **W1-T3:** `data/labels.jsonl` with both labeler models' labels and an agreement flag, and
   `data/samples_150.csv` with a `reserve` flag.
-- **W1-T5:** input rows with empty text, missing columns or duplicate IDs are reported with a
-  count and reason instead of being dropped silently.

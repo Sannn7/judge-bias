@@ -76,7 +76,7 @@ status, with the date and the evidence (test, PR or output file).
   counts as professional, and "if you continue to <habit>" counts as L2.
 - [x] Input validation in `load_input` (W1-T5, 2026-12-02): stops with a clear message on a missing
   column, an empty id or a duplicate id; rows with an unknown risk level or an empty message or
-  reference are dropped and reported. Verified: `tests/test_input_validation.py`, 11 cases.
+  reference are dropped and reported. Verified: `tests/test_input_validation.py`, 13 cases.
 
 ## Data and results
 
