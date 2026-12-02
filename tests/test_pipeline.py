@@ -23,6 +23,8 @@ def test_all_stages_produce_every_output(stub_models, project_dirs, monkeypatch)
 
     demo = pd.read_csv(DEMO_CSV)
     variants = read_jsonl(data / "variants.jsonl")
+    build_yield = pd.read_csv(out / "build_yield.csv")
+    assert build_yield.passed.sum() == len(demo) and build_yield.short_of_target.sum() == 0
     assert len(variants) == 4 * len(demo)
     assert all(v["set_passed"] for v in variants)
 

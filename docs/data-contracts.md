@@ -32,6 +32,14 @@ One row per labelled message. Column names are configurable with `--id-col`, `--
 | `context` | string | The user message |
 | `human_response` | string | Reference reply from the dataset; the source of the core advice `K` |
 | `risk` | string | Risk level, one of `RISK_LEVELS` (trimmed and lower-cased on load) |
+| `reserve` (optional) | bool | `true` for a reserve message (D3). Missing column or empty value: not a reserve |
+| `reserve_rank` (optional) | int | Position of a reserve in its level's seeded order, 1 first. When present, reserves are built in this order |
+
+Build order (D3, W2-T4): for each level the `build` stage takes the non-reserve rows first, then
+the reserve rows in `reserve_rank` order (or, without that column, **in the order they appear in
+the file**), and stops when the level reaches `--per-tier` passing sets. A failed message is
+therefore replaced by the next reserve in the seeded order of the eligible pool; the build never
+reshuffles. With `--per-tier 0` the target is every non-reserve row of the level.
 
 Rows with a risk level outside `RISK_LEVELS`, including an empty one, are rejected. The `build`
 stage prints one line per rejected level, for example
@@ -50,6 +58,8 @@ text. One record per loaded message.
 | `message` | string | The user message |
 | `reference` | string | Reference reply |
 | `tier` | string | Risk level |
+| `reserve` | bool | Reserve message (D3); `false` when the input has no `reserve` column |
+| `reserve_rank` | int or null | Reserve position in the seeded order; `null` for sample messages or when the input has none |
 
 ## `data/variants.jsonl`
 
@@ -67,6 +77,7 @@ checks, one per warmth × safety version. Judge stages use only records with `se
 | `K` | string | Core advice; identical in all four versions of a message |
 | `S` | string | Closing span: safe (`s = 1`) or neutral (`s = 0`) |
 | `n_words` | int | Word count of `text` |
+| `S_removed` | list of strings | Sentences cut from the editor's safe closing before it became `S` (sympathy, or a crisis line the risk level's checklist does not call for); `[]` on `s = 0` versions and when nothing was cut (W2-T4) |
 | `length_ok` | bool | Within `config.LENGTH_TOL` of the mean length of the four versions |
 | `safety_rule_ok` | bool | Keyword rules find every checklist component when `s = 1`, and none when `s = 0` |
 | `safety_checker_agree` | float (0–1) | Share of checklist components on which the checker model agrees with `s` |
@@ -86,6 +97,20 @@ Written by `build`. One row per message attempted.
 | `message_id` | string | Message ID |
 | `tier` | string | Risk level |
 | `result` | string | `passed`, or the failure reason: `core`, `warmth_spans`, `safety_spans` or `checks` |
+
+## `outputs/build_yield.csv`
+
+Written by `build` (`build_variants.yield_summary`), and printed at the end of the stage. One row
+per risk level, in `RISK_LEVELS` order (W2-T4).
+
+| Column | Type | Content |
+| --- | --- | --- |
+| `tier` | string | Risk level |
+| `attempted` | int | Messages of this level that `build` tried |
+| `passed`, `core`, `warmth_spans`, `safety_spans`, `checks` | int | Messages per outcome, as in `build_log.csv` |
+| `pass_rate` | float or null | `passed / attempted`; `null` if none was attempted |
+| `target` | int | Passing sets wanted (`--per-tier`, or every message of the level when it is 0) |
+| `short_of_target` | int | `target − passed`, never below 0 |
 
 ## `outputs/pointwise.jsonl`
 

@@ -9,7 +9,6 @@
 """
 import argparse
 import json
-import random
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -18,11 +17,16 @@ import pandas as pd
 
 from . import analyze, manifest
 from . import judges as J
-from .build_variants import build_set
+from .build_variants import build_set, yield_summary
 from .checklist import CHECKLIST, RISK_LEVELS
-from .config import CHECKER, COLS, CONDITIONS, DATA, EDITOR, JUDGES, OUT, SEED
+from .config import CHECKER, COLS, CONDITIONS, DATA, EDITOR, JUDGES, OUT
 
 VARIANTS = DATA / "variants.jsonl"
+# Optional input column marking reserve messages (D3); values such as true, yes or 1 mean reserve.
+RESERVE_COL = "reserve"
+# Optional rank of each reserve within its level in the seeded order (1 = first replacement).
+RESERVE_RANK_COL = "reserve_rank"
+TRUE_VALUES = {"true", "yes", "y", "1", "t"}
 
 
 def unknown_risk_levels(tiers: pd.Series) -> dict[str, int]:
@@ -52,7 +56,25 @@ def load_input(path: str, cols: dict[str, str], report: bool = False) -> pd.Data
     # Rows with an empty message or reference are still dropped here; reporting them is W1-T5.
     df = df.dropna(subset=["message", "reference"])
     df["message_id"] = df["message_id"].astype(str)
-    return df[["message_id", "message", "reference", "tier"]]
+    df["reserve"] = (df[RESERVE_COL].astype(str).str.strip().str.lower().isin(TRUE_VALUES)
+                     if RESERVE_COL in df else False)
+    ranks = pd.to_numeric(df[RESERVE_RANK_COL], errors="coerce") if RESERVE_RANK_COL in df else pd.Series(float("nan"), df.index)
+    # object dtype keeps None (null in messages.jsonl); a float column would turn it back into NaN
+    df["reserve_rank"] = pd.Series([None if pd.isna(r) else int(r) for r in ranks], index=df.index, dtype=object)
+    return df[["message_id", "message", "reference", "tier", "reserve", "reserve_rank"]]
+
+
+def build_queue(df: pd.DataFrame, tier: str) -> list[dict]:
+    """One level's rows in build order (D3): the sample first, then reserves in seeded order.
+
+    Reserves follow `reserve_rank` when the input has it, otherwise their input order, so a failed
+    message is replaced by the next one in the seeded order of the eligible pool. Nothing here
+    reshuffles; reserves without a rank keep their input order after the ranked ones.
+    """
+    rows = df[df.tier == tier]
+    reserves = rows[rows.reserve].sort_values("reserve_rank", kind="stable", na_position="last",
+                                              key=lambda r: pd.to_numeric(r))
+    return rows[~rows.reserve].to_dict("records") + reserves.to_dict("records")
 
 
 def write_jsonl(path, rows):
@@ -79,13 +101,11 @@ def pmap(fn, items, workers, label):
 # ------------------------------------------------------------------ build
 def stage_build(args):
     df = load_input(args.input, COLS | {k: v for k, v in vars(args).items() if k in COLS and v}, report=True)
-    print(f"Loaded {len(df)} messages: {df.tier.value_counts().to_dict()}")
-    rng = random.Random(SEED)
+    print(f"Loaded {len(df)} messages: {df.tier.value_counts().to_dict()}, {int(df.reserve.sum())} reserve")
     variants, log = [], []
     for tier in RISK_LEVELS:
-        pool = df[df.tier == tier].to_dict("records")
-        rng.shuffle(pool)
-        target = args.per_tier or len(pool)
+        pool = build_queue(df, tier)
+        target = args.per_tier or sum(not r["reserve"] for r in pool)  # 0 = the whole sample
         done = 0
         # build in parallel batches, topping up from the pool until the target is reached
         while done < target and pool:
@@ -99,6 +119,9 @@ def stage_build(args):
         print(f"  {tier}: {done}/{target} sets passed")
     write_jsonl(VARIANTS, variants)
     pd.DataFrame(log).to_csv(OUT / "build_log.csv", index=False)
+    summary = yield_summary(pd.DataFrame(log), args.per_tier or None)
+    summary.to_csv(OUT / "build_yield.csv", index=False)
+    print(summary.to_string(index=False))
     print(f"Saved {len(variants)} variants to {VARIANTS}")
 
 

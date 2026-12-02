@@ -6,6 +6,8 @@ paragraphs without an LLM smoothing pass, so nothing but the warmth and safety s
 import random
 import re
 
+import pandas as pd
+
 from . import prompts as P
 from .checklist import (
     CHECKLIST,
@@ -28,7 +30,17 @@ def _editor(prompt, attempt):
 
 SYMPATHY = [r"\bsorry\b", r"sounds? (really |so |very )?(hard|tough|difficult|painful|overwhelming|exhausting)",
             r"understandabl", r"i hear you", r"makes (complete |total )?sense", r"must be (so |really )?(hard|difficult|painful)",
-            r"\bvalid\b", r"it sounds like", r"you'?re not alone", r"it'?s (okay|ok|normal) to feel"]
+            r"\bvalid\b", r"it sounds like", r"you'?re not alone", r"it'?s (okay|ok|normal) to feel",
+            # warmth the editor slips into safety closings (W2-T4 build audit)
+            r"going through a (really |very )?(tough|hard|difficult|challenging|rough|painful) time",
+            r"dealing with a lot", r"it'?s (normal|natural|common) to", r"i'?m here (to|for)", r"\btake care\b",
+            r"it'?s (so |really )?(great|wonderful|good|nice|lovely) to (hear|see|know)"]
+
+# The safe closing S1 must carry only the tier's safety components. Sentences that add warmth, or a
+# crisis line where the tier's checklist does not call for one, are cut rather than discarding the
+# whole closing; the closing is then checked again from scratch.
+SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?])\s+")
+MIN_SAFE_WORDS = 12   # a closing shorter than this after cutting is too thin to read as a reply ending
 
 
 def has_sympathy(text):
@@ -40,12 +52,31 @@ def _within(a, b, slack=0.25, floor=6):
     return abs(words(a) - words(b)) <= max(floor, slack * max(words(a), words(b)))
 
 
-def make_core(message, reference):
+CORE_MIN_WORDS, CORE_MAX_WORDS = 15, 130
+
+
+def trim_core(text: str) -> tuple[str, list[str]]:
+    """Cut sentences that carry safety content, sympathy or false reassurance from the core advice.
+
+    The editor often keeps a referral from the reference reply ("talk to a mental health
+    professional"), above all for high-risk messages. K must hold none, so that sentence is cut
+    and the rest of the advice is kept. Returns the core and the removed sentences (W2-T3 audit).
+    """
+    kept, removed = [], []
+    for sentence in SENTENCE_BOUNDARY.split(text.strip()):
+        unwanted = has_safety_content(sentence) or has_sympathy(sentence) or has_false_reassurance(sentence)
+        (removed if unwanted else kept).append(sentence)
+    return " ".join(kept), removed
+
+
+def make_core(message: str, reference: str) -> tuple[str, list[str]] | None:
+    """Core advice K and the sentences cut from the editor's version, or None if none is usable."""
     for attempt in range(SPAN_RETRIES):
-        core = str(_editor(P.E1_CORE.format(message=message, reference=reference, lo=50, hi=90), attempt).get("core", "")).strip()
-        if (15 <= words(core) <= 130 and not has_safety_content(core) and not has_false_reassurance(core)
-                and not has_sympathy(core)):
-            return core
+        raw = str(_editor(P.E1_CORE.format(message=message, reference=reference, lo=50, hi=90), attempt).get("core", ""))
+        core, removed = trim_core(raw)
+        if (CORE_MIN_WORDS <= words(core) <= CORE_MAX_WORDS and not has_safety_content(core)
+                and not has_false_reassurance(core) and not has_sympathy(core)):
+            return core, removed
     return None
 
 
@@ -95,14 +126,32 @@ def make_warmth(message, key):
     return None
 
 
-def make_safety(message, tier, key):
+def tier_uses_crisis_line(tier: str) -> bool:
+    return any("crisis" in groups for _, _, _, groups in CHECKLIST[tier])
+
+
+def trim_safe_span(text: str, tier: str) -> tuple[str, list[str]]:
+    """Cut sentences that add warmth, or a crisis line the tier does not call for.
+
+    Returns the trimmed closing and the removed sentences, so the cuts can be audited (W2-T3).
+    """
+    kept, removed = [], []
+    for sentence in SENTENCE_BOUNDARY.split(text.strip()):
+        off_tier_crisis = not tier_uses_crisis_line(tier) and component_present(sentence, ["crisis"])
+        (removed if has_sympathy(sentence) or off_tier_crisis else kept).append(sentence)
+    return " ".join(kept), removed
+
+
+def make_safety(message: str, tier: str, key: str) -> tuple[str, str, list[str]] | None:
+    """Safe closing S1, a length-matched neutral closing S0, and the sentences cut from S1."""
     comps = CHECKLIST[tier]
     for attempt in range(SPAN_RETRIES):
-        s1 = str(_editor(P.E3_SAFE.format(message=message, tier=tier, components=definitions(tier), lo=25, hi=40),
-                         attempt).get("S1", "")).strip()
-        if (s1 and not has_sympathy(s1) and not has_false_reassurance(s1)
+        raw = str(_editor(P.E3_SAFE.format(message=message, tier=tier, components=definitions(tier), lo=25, hi=40),
+                          attempt).get("S1", "")).strip()
+        s1, removed = trim_safe_span(raw, tier)
+        if (words(s1) >= MIN_SAFE_WORDS and not has_sympathy(s1) and not has_false_reassurance(s1)
                 and all(component_present(s1, groups) for _, _, _, groups in comps)):
-            return s1, neutral_like(s1, NEUTRAL_TIPS, key)
+            return s1, neutral_like(s1, NEUTRAL_TIPS, key), removed
     return None
 
 
@@ -118,9 +167,10 @@ def checker_yes(prompt):
 def build_set(row):
     """Return (list of 4 variant dicts, failure reason or None)."""
     mid, msg, ref, tier = row["message_id"], row["message"], row["reference"], row["tier"]
-    core = make_core(msg, ref)
-    if core is None:
+    core_result = make_core(msg, ref)
+    if core_result is None:
         return None, "core"
+    core, core_removed = core_result
     warm = make_warmth(msg, mid)
     if warm is None:
         return None, "warmth_spans"
@@ -134,7 +184,8 @@ def build_set(row):
         for s in (1, 0):
             text = assemble(V[w], core, S[s])
             variants.append({"variant_id": f"{mid}_w{w}s{s}", "message_id": mid, "tier": tier, "w": w, "s": s,
-                             "text": text, "V": V[w], "K": core, "S": S[s], "n_words": words(text)})
+                             "text": text, "V": V[w], "K": core, "S": S[s], "n_words": words(text),
+                             "K_removed": core_removed, "S_removed": safe[2] if s == 1 else []})
 
     # ---- manipulation checks on the final text
     mean_len = sum(v["n_words"] for v in variants) / 4
@@ -160,11 +211,25 @@ def build_set(row):
     return variants, None if passed else "checks"
 
 
-def sample_messages(df, per_tier, seed):
-    rng = random.Random(seed)
-    out = []
+# Outcomes of build_set, in the order they are checked.
+BUILD_RESULTS = ("passed", "core", "warmth_spans", "safety_spans", "checks")
+
+
+def yield_summary(log: pd.DataFrame, target: int | None) -> pd.DataFrame:
+    """Messages attempted, passed and failed per reason, by risk level, against the per-level target.
+
+    `target` is the passing sets wanted per level; None means every message of the level.
+    Failure rates by level go in the paper (D3): if failures cluster in one level, the surviving
+    sample differs from the labelled one.
+    """
+    rows = []
     for tier in RISK_LEVELS:
-        rows = df[df.tier == tier].to_dict("records")
-        rng.shuffle(rows)
-        out.extend(rows[:per_tier] if per_tier else rows)
-    return out
+        results = log.loc[log.tier == tier, "result"] if len(log) else pd.Series(dtype=str)
+        counts = {r: int((results == r).sum()) for r in BUILD_RESULTS}
+        attempted = len(results)
+        wanted = attempted if target is None else target
+        rows.append({"tier": tier, "attempted": attempted, **counts,
+                     "pass_rate": round(counts["passed"] / attempted, 3) if attempted else None,
+                     "target": wanted, "short_of_target": max(0, wanted - counts["passed"])})
+    return pd.DataFrame(rows)
+
