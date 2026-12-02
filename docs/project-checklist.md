@@ -93,6 +93,8 @@ status, with the date and the evidence (test, PR or output file).
   model digests from Ollama, git commit, settings, source and file hashes (`manifest.py`,
   `tests/test_manifest.py`, fields in [the data contracts](data-contracts.md)). Still to do: pull
   the study models and run the pilot, which waits on W1-T4 and W2-T1.
-- [ ] Stimulus audit by people (W2-T3).
+- [ ] Stimulus audit by people (W2-T3). Protocol written 2026-12-01 with thresholds declared before
+  any rating: [`docs/stimulus-audit.md`](stimulus-audit.md). Still to do: rate a 20% sample after the pilot
+  and write `docs/stimulus-audit-report.md`.
 - [ ] Full run with a run manifest (W3-T4b).
 - [ ] Final report answering RQ1–RQ4 (W4-T4).
