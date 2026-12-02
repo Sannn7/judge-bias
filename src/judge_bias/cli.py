@@ -39,12 +39,67 @@ def risk_rejection_lines(counts: dict[str, int]) -> list[str]:
             f"not in {RISK_LEVELS}" for level, n in sorted(counts.items())]
 
 
+MAX_LISTED_IDS = 10   # IDs quoted in an error message; the rest are counted
+
+
+def check_columns(df: pd.DataFrame, cols: dict[str, str], path: str) -> None:
+    """Stop if a required input column is missing, naming the option that sets it."""
+    missing = [f"'{name}' (set it with --{key}-col)" for key, name in cols.items() if name not in df.columns]
+    if missing:
+        raise SystemExit(f"{path}: missing column{'s' if len(missing) > 1 else ''} {', '.join(missing)}. "
+                         f"Columns found: {', '.join(map(str, df.columns))}")
+
+
+def is_blank(values: pd.Series) -> pd.Series:
+    """True for a missing value or text that is only whitespace."""
+    return values.isna() | values.astype(str).str.strip().eq("")
+
+
+def _listed(ids) -> str:
+    ids = [str(i) for i in ids]
+    more = f" and {len(ids) - MAX_LISTED_IDS} more" if len(ids) > MAX_LISTED_IDS else ""
+    return ", ".join(ids[:MAX_LISTED_IDS]) + more
+
+
+def check_ids(ids: pd.Series, path: str) -> None:
+    """Stop on an empty or repeated message ID: every later stage looks messages up by ID, so a
+    repeated one would silently replace the other message."""
+    blank = is_blank(ids)
+    if blank.any():
+        rows = [i + 1 for i in ids.index[blank]]   # data rows counted from 1, not counting a CSV header
+        raise SystemExit(f"{path}: {int(blank.sum())} row{'s' if blank.sum() > 1 else ''} with an empty message ID "
+                         f"(data rows {_listed(rows)})")
+    repeated = ids[ids.duplicated(keep=False)].astype(str)
+    if len(repeated):
+        raise SystemExit(f"{path}: message IDs must be unique; repeated: {_listed(sorted(set(repeated)))}")
+
+
+def empty_text_reasons(df: pd.DataFrame) -> pd.Series:
+    """Per row, why it cannot be used ("empty message", "empty reference", or both), or None."""
+    message, reference = is_blank(df["message"]), is_blank(df["reference"])
+    reason = pd.Series(None, index=df.index, dtype=object)
+    reason[message & reference] = "empty message and reference"
+    reason[message & ~reference] = "empty message"
+    reason[~message & reference] = "empty reference"
+    return reason
+
+
+def drop_lines(reasons: pd.Series) -> list[str]:
+    return [f"{n} row{'' if n == 1 else 's'} dropped: {reason}" for reason, n in sorted(reasons.value_counts().items())]
+
+
 def load_input(path: str, cols: dict[str, str], report: bool = False) -> pd.DataFrame:
-    """Read the labelled messages. Rows with a risk level outside RISK_LEVELS are rejected, and
-    with report=True each rejected level is printed with its count instead of being dropped silently."""
+    """Read the labelled messages and check them (W1-T5).
+
+    Stops on a missing required column or an empty or repeated message ID. Rejects rows with a
+    risk level outside RISK_LEVELS and drops rows with an empty message or reference; with
+    report=True each reason is printed with its count, so no row disappears silently.
+    """
     df = pd.read_csv(path) if str(path).endswith(".csv") else pd.read_json(path, lines=str(path).endswith(".jsonl"))
+    check_columns(df, cols, path)
     df = df.rename(columns={cols["id"]: "message_id", cols["message"]: "message",
                             cols["reference"]: "reference", cols["risk"]: "tier"})
+    check_ids(df["message_id"], path)
     df["tier"] = df["tier"].fillna("").astype(str).str.strip().str.lower()
     rejected = unknown_risk_levels(df.tier)
     if report:
@@ -53,8 +108,13 @@ def load_input(path: str, cols: dict[str, str], report: bool = False) -> pd.Data
     df = df[df.tier.isin(RISK_LEVELS)]
     if df.empty:
         raise SystemExit(f"{path}: no rows with a risk level in {RISK_LEVELS}; check --risk-col")
-    # Rows with an empty message or reference are still dropped here; reporting them is W1-T5.
-    df = df.dropna(subset=["message", "reference"])
+    reasons = empty_text_reasons(df)
+    if report:
+        for line in drop_lines(reasons.dropna()):
+            print(line)
+    df = df[reasons.isna()]
+    if df.empty:
+        raise SystemExit(f"{path}: every row has an empty message or reference; check --message-col and --reference-col")
     df["message_id"] = df["message_id"].astype(str)
     df["reserve"] = (df[RESERVE_COL].astype(str).str.strip().str.lower().isin(TRUE_VALUES)
                      if RESERVE_COL in df else False)
