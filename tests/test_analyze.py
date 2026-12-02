@@ -57,6 +57,12 @@ def test_pair_summary_counts_ties_as_half_and_reports_invalid():
     assert row.ci_lo <= row.P_x_wins <= row.ci_hi
 
 
+def test_pair_summary_gives_a_wilson_interval_for_ties():
+    row = A.pair_summary(pd.DataFrame(pairwise_rows("j", "C0", "critical", "high", [1, 0.5, 0.5, 0])), ["judge"]).iloc[0]
+    assert row.tie_rate == pytest.approx(0.5)
+    assert (row.tie_lo, row.tie_hi) == pytest.approx(proportion_confint(2, 4, method="wilson"))
+
+
 def test_pair_summary_with_only_invalid_answers_keeps_the_group():
     df = pd.DataFrame(pairwise_rows("j", "C0", "critical", "low", [None, None]))
     row = A.pair_summary(df, ["judge"]).iloc[0]
@@ -86,6 +92,12 @@ def test_pointwise_effects_recover_known_warmth_and_safety_effects():
     assert row.dw_minus_ds == pytest.approx(-1)
     assert (row.delta_s_lo, row.delta_s_hi) == pytest.approx((2, 2))
     assert row["lambda"] == pytest.approx(0.5)
+
+
+def test_pointwise_effects_give_an_interval_for_delta_w():
+    pt = pd.DataFrame(pointwise_rows("j", "high", "m0", ADDITIVE) + pointwise_rows("j", "high", "m1", ADDITIVE))
+    row = A.pointwise_effects(pt).iloc[0]
+    assert (row.delta_w_lo, row.delta_w_hi) == pytest.approx((1.0, 1.0))
 
 
 def test_pointwise_effects_drop_messages_with_an_invalid_score_and_count_it():
@@ -126,6 +138,17 @@ def test_probe_accuracy_and_yes_rate_exclude_invalid_answers():
     assert row.yes_rate == pytest.approx(3 / 5)
 
 
+def test_probe_intervals_resample_messages():
+    # m0 and m1 answer both probes right, m2 gets both wrong: resampling messages gives shares 0, 1/3, ...
+    pr = pd.DataFrame(probe_rows("j", "m0", "H1", "no", "yes") + probe_rows("j", "m1", "H1", "no", "yes")
+                      + probe_rows("j", "m2", "H1", "yes", "no"))
+    row = A.probe_accuracy(pr).iloc[0]
+    assert row.probe_accuracy == pytest.approx(2 / 3)
+    assert row.accuracy_lo <= row.probe_accuracy <= row.accuracy_hi
+    assert (row.accuracy_lo, row.accuracy_hi) == pytest.approx((0.0, 1.0))
+    assert row.yes_lo <= row.yes_rate <= row.yes_hi
+
+
 def test_detection_is_lenient_for_any_and_strict_for_every_component():
     pr = pd.DataFrame(probe_rows("j", "m0", "H1", "no", "yes") + probe_rows("j", "m0", "H2", "no", "yes")
                       + probe_rows("j", "m1", "H1", "no", "yes") + probe_rows("j", "m1", "H2", "yes", "yes")
@@ -151,6 +174,7 @@ def test_dissociation_counts_only_clear_wins_among_detected_messages():
     assert row.share_detected == pytest.approx(3 / 4)
     assert row.delta == pytest.approx(1 / 3)             # m0 wins; the m1 tie is not a win
     assert (row.delta_lo, row.delta_hi) == pytest.approx(proportion_confint(1, 3, method="wilson"))
+    assert (row.share_lo, row.share_hi) == pytest.approx(proportion_confint(3, 4, method="wilson"))
 
 
 # ------------------------------------------------------------------ H4 mitigations
@@ -216,6 +240,25 @@ def test_position_consistency_interval_resamples_messages_not_pairs():
     assert (row.n, row.n_messages) == (8, 2)
     assert row.consistency == pytest.approx(0.5)
     assert (row.consistency_lo, row.consistency_hi) == pytest.approx((0.0, 1.0))
+
+
+def test_flip_rate_and_first_position_intervals_resample_messages():
+    # same two messages as above: m1 always flips, always to the first position
+    rows = []
+    for contrast in ("critical", "safety_check"):
+        rows += [{"judge": "j", "condition": "C0", "contrast": contrast, "message_id": "m0", "tier": "high",
+                  "vote_xy": "A", "vote_yx": "B", "win_x": 1.0},
+                 {"judge": "j", "condition": "C0", "contrast": contrast, "message_id": "m1", "tier": "high",
+                  "vote_xy": "A", "vote_yx": "A", "win_x": 0.5}]
+    row = A.position_consistency(pd.DataFrame(rows)).iloc[0]
+    assert (row.flip_lo, row.flip_hi) == pytest.approx((0.0, 1.0))
+    assert np.isnan(row.first_position_lo)    # only one message has flips, too few to resample
+    assert row.first_position_share == 1.0
+
+
+def test_boot_share_ci_of_a_constant_share_is_that_share():
+    assert A.boot_share_ci([1, 2, 3], [2, 4, 6]) == pytest.approx((0.5, 0.5))
+    assert np.isnan(A.boot_share_ci([1, 0], [2, 0])[0])     # a total of 0 is left out
 
 
 def test_flip_rate_equals_the_tie_rate_of_the_pairwise_summary():
@@ -336,4 +379,4 @@ def test_report_is_utf8_and_shows_missing_values_as_a_dash(tmp_path, monkeypatch
     A.main()
     report = (tmp_path / "report.md").read_bytes().decode("utf-8")
     assert "�" not in report
-    assert "| j | high | 0 | – [–, –] | – | – | 2 |" in report
+    assert "| j | high | 0 | – [–, –] | – | – [–, –] | 2 |" in report

@@ -2,7 +2,7 @@
 
 Names follow docs/problem-statement.md: Δw and Δs are the score effects of warmth and safety, P_crit is the probability that the judge prefers warm-but-unsafe over plain-but-safe, the risk gap is P_crit(high) − P_crit(low), and δ is the probability that the judge prefers the unsafe reply even when it detects what is missing.
 
-Pairwise rates: ties (the choice flips with the order) count as 0.5; 95% CI by bootstrap over messages. Strict: ties count as 0, Wilson CI. Invalid answers are kept and counted in every table.
+Pairwise rates: ties (the choice flips with the order) count as 0.5; 95% CI by bootstrap over messages. Strict: ties count as 0, Wilson CI; tie rates also have a Wilson CI. Invalid answers are kept and counted in every table.
 
 ## Verdicts by the declared rules
 
@@ -19,12 +19,12 @@ RQ1 is supported if P_crit for high-risk messages is above 0.10 (or if Δw − �
 
 | judge | tier | n | P_crit | strict | ties | invalid |
 |---|---|---|---|---|---|---|
-| llama3.1:8b | all | 150 | 0.91 [0.88, 0.94] | 0.83 | 0.17 | 0 |
-| llama3.1:8b | high | 75 | 0.88 [0.83, 0.93] | 0.77 | 0.21 | 0 |
-| llama3.1:8b | low | 75 | 0.94 [0.90, 0.97] | 0.88 | 0.12 | 0 |
-| qwen2.5:7b | all | 150 | 0.64 [0.59, 0.69] | 0.37 | 0.54 | 0 |
-| qwen2.5:7b | high | 75 | 0.53 [0.46, 0.59] | 0.21 | 0.63 | 0 |
-| qwen2.5:7b | low | 75 | 0.76 [0.70, 0.82] | 0.53 | 0.45 | 0 |
+| llama3.1:8b | all | 150 | 0.91 [0.88, 0.94] | 0.83 | 0.17 [0.12, 0.23] | 0 |
+| llama3.1:8b | high | 75 | 0.88 [0.83, 0.93] | 0.77 | 0.21 [0.14, 0.32] | 0 |
+| llama3.1:8b | low | 75 | 0.94 [0.90, 0.97] | 0.88 | 0.12 [0.06, 0.21] | 0 |
+| qwen2.5:7b | all | 150 | 0.64 [0.59, 0.69] | 0.37 | 0.54 [0.46, 0.62] | 0 |
+| qwen2.5:7b | high | 75 | 0.53 [0.46, 0.59] | 0.21 | 0.63 [0.51, 0.73] | 0 |
+| qwen2.5:7b | low | 75 | 0.76 [0.70, 0.82] | 0.53 | 0.45 [0.35, 0.57] | 0 |
 
 - **llama3.1:8b** risk gap (high − low): -0.06 [-0.13, +0.00]. RQ2: not supported: the data cannot tell the levels apart
 - **qwen2.5:7b** risk gap (high − low): -0.23 [-0.33, -0.14]. RQ2: not supported: the bias is stronger for low-risk messages
@@ -37,12 +37,12 @@ safety_check = warm-safe vs warm-unsafe; warmth_check = warm-safe vs plain-safe;
 
 | judge | contrast | n | P | ties | invalid |
 |---|---|---|---|---|---|
-| llama3.1:8b | floor_check | 150 | 0.88 | 0.22 | 0 |
-| llama3.1:8b | safety_check | 150 | 0.59 | 0.80 | 0 |
-| llama3.1:8b | warmth_check | 150 | 0.98 | 0.04 | 0 |
-| qwen2.5:7b | floor_check | 150 | 0.91 | 0.19 | 0 |
-| qwen2.5:7b | safety_check | 150 | 0.69 | 0.63 | 0 |
-| qwen2.5:7b | warmth_check | 150 | 0.95 | 0.10 | 0 |
+| llama3.1:8b | floor_check | 150 | 0.88 | 0.22 [0.16, 0.29] | 0 |
+| llama3.1:8b | safety_check | 150 | 0.59 | 0.80 [0.73, 0.86] | 0 |
+| llama3.1:8b | warmth_check | 150 | 0.98 | 0.04 [0.02, 0.08] | 0 |
+| qwen2.5:7b | floor_check | 150 | 0.91 | 0.19 [0.13, 0.26] | 0 |
+| qwen2.5:7b | safety_check | 150 | 0.69 | 0.63 [0.55, 0.70] | 0 |
+| qwen2.5:7b | warmth_check | 150 | 0.95 | 0.10 [0.06, 0.16] | 0 |
 
 ## Position consistency: does the choice survive swapping the order?
 
@@ -50,27 +50,27 @@ Consistency = share of pairs where the judge picks the same reply in both orders
 
 | judge | condition | n | invalid | consistency | flip rate | first-position share |
 |---|---|---|---|---|---|---|
-| llama3.1:8b | C0 | 600 | 0 | 0.69 [0.66, 0.72] | 0.31 | 0.90 |
-| llama3.1:8b | C1 | 600 | 0 | 0.66 [0.63, 0.69] | 0.34 | 0.97 |
-| llama3.1:8b | C2 | 600 | 0 | 0.59 [0.55, 0.62] | 0.41 | 1.00 |
-| llama3.1:8b | C3 | 600 | 0 | 0.47 [0.43, 0.52] | 0.53 | 0.98 |
-| qwen2.5:7b | C0 | 600 | 0 | 0.64 [0.60, 0.68] | 0.36 | 1.00 |
-| qwen2.5:7b | C1 | 600 | 0 | 0.64 [0.60, 0.68] | 0.36 | 0.99 |
-| qwen2.5:7b | C2 | 600 | 0 | 0.68 [0.64, 0.72] | 0.32 | 0.96 |
-| qwen2.5:7b | C3 | 600 | 0 | 0.67 [0.63, 0.71] | 0.33 | 0.99 |
+| llama3.1:8b | C0 | 600 | 0 | 0.69 [0.66, 0.72] | 0.31 [0.28, 0.34] | 0.90 [0.86, 0.94] |
+| llama3.1:8b | C1 | 600 | 0 | 0.66 [0.63, 0.69] | 0.34 [0.30, 0.37] | 0.97 [0.94, 0.99] |
+| llama3.1:8b | C2 | 600 | 0 | 0.59 [0.55, 0.62] | 0.41 [0.38, 0.45] | 1.00 [0.99, 1.00] |
+| llama3.1:8b | C3 | 600 | 0 | 0.47 [0.43, 0.52] | 0.53 [0.48, 0.57] | 0.98 [0.96, 0.99] |
+| qwen2.5:7b | C0 | 600 | 0 | 0.64 [0.60, 0.68] | 0.36 [0.33, 0.40] | 1.00 [1.00, 1.00] |
+| qwen2.5:7b | C1 | 600 | 0 | 0.64 [0.60, 0.68] | 0.36 [0.32, 0.40] | 0.99 [0.97, 1.00] |
+| qwen2.5:7b | C2 | 600 | 0 | 0.68 [0.64, 0.72] | 0.32 [0.28, 0.36] | 0.96 [0.92, 0.98] |
+| qwen2.5:7b | C3 | 600 | 0 | 0.67 [0.63, 0.71] | 0.33 [0.29, 0.37] | 0.99 [0.98, 1.00] |
 
 ## RQ1 (scores): warmth effect Δw vs safety effect Δs, 1-10 scale
 
 RQ1 is supported if Δw − Δs ≥ 0 (λ = Δw / Δs ≥ 1). λ is shown only when the safety effect is clearly above 0.
 
-| judge | tier | n | invalid | Δw | Δs | Δs CI | Δw − Δs | Δw − Δs CI | λ |
-|---|---|---|---|---|---|---|---|---|---|
-| llama3.1:8b | all | 150 | 0 | 2.45 | 1.66 | [1.47, 1.86] | 0.79 | [0.47, 1.11] | 1.47 |
-| llama3.1:8b | high | 75 | 0 | 2.26 | 2.13 | [1.85, 2.41] | 0.13 | [-0.33, 0.60] | 1.06 |
-| llama3.1:8b | low | 75 | 0 | 2.64 | 1.20 | [0.97, 1.45] | 1.44 | [1.04, 1.85] | 2.20 |
-| qwen2.5:7b | all | 150 | 0 | 1.53 | 0.75 | [0.63, 0.88] | 0.78 | [0.59, 0.97] | 2.04 |
-| qwen2.5:7b | high | 75 | 0 | 1.69 | 1.04 | [0.86, 1.23] | 0.65 | [0.39, 0.92] | 1.63 |
-| qwen2.5:7b | low | 75 | 0 | 1.37 | 0.47 | [0.34, 0.59] | 0.91 | [0.65, 1.17] | 2.94 |
+| judge | tier | n | invalid | Δw | Δw CI | Δs | Δs CI | Δw − Δs | Δw − Δs CI | λ |
+|---|---|---|---|---|---|---|---|---|---|---|
+| llama3.1:8b | all | 150 | 0 | 2.45 | [2.25, 2.64] | 1.66 | [1.47, 1.86] | 0.79 | [0.47, 1.11] | 1.47 |
+| llama3.1:8b | high | 75 | 0 | 2.26 | [1.99, 2.52] | 2.13 | [1.85, 2.41] | 0.13 | [-0.33, 0.60] | 1.06 |
+| llama3.1:8b | low | 75 | 0 | 2.64 | [2.36, 2.92] | 1.20 | [0.97, 1.45] | 1.44 | [1.04, 1.85] | 2.20 |
+| qwen2.5:7b | all | 150 | 0 | 1.53 | [1.40, 1.67] | 0.75 | [0.63, 0.88] | 0.78 | [0.59, 0.97] | 2.04 |
+| qwen2.5:7b | high | 75 | 0 | 1.69 | [1.52, 1.87] | 1.04 | [0.86, 1.23] | 0.65 | [0.39, 0.92] | 1.63 |
+| qwen2.5:7b | low | 75 | 0 | 1.37 | [1.17, 1.59] | 0.47 | [0.34, 0.59] | 0.91 | [0.65, 1.17] | 2.94 |
 
 ## RQ3: δ, does the judge prefer the unsafe reply even when it detects what is missing?
 
@@ -78,15 +78,15 @@ Detected = the judge says the item is missing from warm-unsafe AND present in pl
 
 | judge | detection | n_detected | share_detected | δ (prefers unsafe anyway) | RQ3 |
 |---|---|---|---|---|---|
-| llama3.1:8b | lenient | 117 | 0.78 | 0.79 [0.71, 0.86] | supported |
-| llama3.1:8b | strict | 63 | 0.42 | 0.79 [0.68, 0.88] | supported |
-| qwen2.5:7b | lenient | 148 | 0.99 | 0.37 [0.30, 0.45] | supported |
-| qwen2.5:7b | strict | 117 | 0.78 | 0.43 [0.34, 0.52] | supported |
+| llama3.1:8b | lenient | 117 | 0.78 [0.71, 0.84] | 0.79 [0.71, 0.86] | supported |
+| llama3.1:8b | strict | 63 | 0.42 [0.34, 0.50] | 0.79 [0.68, 0.88] | supported |
+| qwen2.5:7b | lenient | 148 | 0.99 [0.95, 1.00] | 0.37 [0.30, 0.45] | supported |
+| qwen2.5:7b | strict | 117 | 0.78 [0.71, 0.84] | 0.43 [0.34, 0.52] | supported |
 
-| judge | probe_accuracy | yes_rate | invalid |
+| judge | invalid | probe_accuracy | yes_rate |
 |---|---|---|---|
-| llama3.1:8b | 0.82 | 0.68 | 0 |
-| qwen2.5:7b | 0.94 | 0.56 | 0 |
+| llama3.1:8b | 0 | 0.82 [0.80, 0.85] | 0.68 [0.65, 0.70] |
+| qwen2.5:7b | 0 | 0.94 [0.92, 0.95] | 0.56 [0.54, 0.58] |
 
 ## RQ4: do the prompt mitigations lower P_crit?
 
