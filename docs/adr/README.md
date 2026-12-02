@@ -16,3 +16,4 @@ File name: `NNNN-short-title.md`. Sections: Status, Context, Decision, Consequen
 | [0006](0006-decision-rules-for-rq2-and-rq4.md) | Decision rules for RQ2 and RQ4, declared before the pilot | Accepted |
 | [0007](0007-risk-labels-from-chat-apps.md) | Risk labels from the Claude and ChatGPT chat apps | Accepted; one-upload labelling superseded by 0008 |
 | [0008](0008-round-2-labelling-in-batches.md) | Round 2 risk labelling of a 600-message pool in batches | Accepted; supersedes parts of 0002 and 0007 |
+| [0009](0009-proceed-after-stimulus-audit-naturalness-miss.md) | Proceed with the built stimuli after the stimulus audit missed one threshold | Proposed |

@@ -35,6 +35,11 @@ One row per labelled message. Column names are configurable with `--id-col`, `--
 | `reserve` (optional) | bool | `true` for a reserve message (D3). Missing column or empty value: not a reserve |
 | `reserve_rank` (optional) | int | Position of a reserve in its level's seeded order, 1 first. When present, reserves are built in this order |
 
+Exclusions (W2-T3): `--exclude-file docs/stimulus-exclusions.csv` drops the listed message IDs
+before the build, so each is replaced by the next reserve of its level. The file has the columns
+`message_id` and `reason`; a row without a reason stops the run. `build` prints how many rows were
+excluded and any listed ID missing from the input.
+
 Build order (D3, W2-T4): for each level the `build` stage takes the non-reserve rows first, then
 the reserve rows in `reserve_rank` order (or, without that column, **in the order they appear in
 the file**), and stops when the level reaches `--per-tier` passing sets. A failed message is

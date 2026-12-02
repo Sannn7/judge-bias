@@ -98,8 +98,12 @@ status, with the date and the evidence (test, PR or output file).
   `tests/test_manifest.py`, fields in [the data contracts](data-contracts.md)). Still to do: pull
   the study models and run the pilot, which waits on W1-T4 and W2-T1.
 - [ ] Stimulus audit by people (W2-T3). Protocol written 2026-12-01 with thresholds declared before
-  any rating: [`docs/stimulus-audit.md`](stimulus-audit.md). Still to do: rate a 20% sample after the pilot
-  and write `docs/stimulus-audit-report.md`.
+  any rating: [`docs/stimulus-audit.md`](stimulus-audit.md). Rated 2026-12-02 by @Sannn7 and @Akshayaamahesh
+  (30 sets, 120 replies): every accuracy, core and harm threshold passed; mean naturalness of the plain
+  versions 2.4 against ≥ 2.5 failed. Two sets failed by both raters are excluded and replaced
+  ([`docs/stimulus-exclusions.csv`](stimulus-exclusions.csv)); proceeding is proposed in
+  [ADR 0009](adr/0009-proceed-after-stimulus-audit-naturalness-miss.md). Still to do: team agreement on ADR 0009,
+  the 8 one-rater sets, and `docs/stimulus-audit-report.md`.
 - [ ] Build yield of at least 70 passing sets per level (W2-T4). Build on the round 2 sample with reserves
   (2026-12-01, `outputs/build_yield.csv`): low 75/75 passed from 83 attempted (90.4%), high 72/75 from 95
   attempted (75.8%, every reserve used); both meet the target. Fixes: sympathy and off-level crisis lines cut from
