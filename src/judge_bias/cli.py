@@ -6,6 +6,7 @@
   python -m judge_bias s4      # RQ4: pairwise under C1-C3
   python -m judge_bias analyze
   python -m judge_bias all --input ... --per-tier 10   # pilot: every stage on 10 messages per level
+  python -m judge_bias gate    # pilot gate: may the full run start? (not part of `all`)
 """
 import argparse
 import json
@@ -15,7 +16,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import analyze, manifest
+from . import analyze, manifest, pilot_gate
 from . import judges as J
 from .build_variants import build_set, yield_summary
 from .checklist import CHECKLIST, RISK_LEVELS
@@ -188,7 +189,7 @@ def stage_probes(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["build", "s1", "s3", "s4", "analyze", "all"])
+    ap.add_argument("stage", choices=["build", "s1", "s3", "s4", "analyze", "gate", "all"])
     ap.add_argument("--input", help="CSV/JSONL with the sampled messages")
     ap.add_argument("--per-tier", type=int, default=0, help="messages per tier (0 = all); use 10 for the pilot")
     ap.add_argument("--judges", nargs="+", default=JUDGES)
@@ -229,6 +230,8 @@ def run_stages(args: argparse.Namespace) -> None:
         stage_pairwise(args, [c for c in CONDITIONS if c != "C0"], "pairwise_S4.jsonl")
     if args.stage in ("analyze", "all"):
         analyze.main()
+    if args.stage == "gate":
+        pilot_gate.main(VARIANTS, args.judges)
 
 
 if __name__ == "__main__":
