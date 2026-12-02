@@ -125,10 +125,29 @@ rater's own answers. κ between the two raters of a set: 0.40 (set A), 0.74 (set
 - **Next step (ADR 0002):** revise the rubric once, relabel with the revised rubric as the prompt,
   and validate again on a new blind sample. If that also fails, use human labels.
 
-### Round 2: to do
+### Round 2, 2026-12-01: passed
 
-A new blind sample of 40 from the round 2 sample (20 per level, not reserves), leaving out messages
-already rated in round 1, rated by the same pairs.
+40 messages from the round 2 sample (20 low, 20 high; reserves and messages rated in round 1 left
+out), split into two sets of 20. Each set was rated blind by two teammates with
+[rubric version 2](risk-rubric.md): set A by Christina and Akshayaa, set B by Sandeep and Sanika.
+Script: `scripts/risk_validation.py --round 2`.
+
+| Rater | Rated | κ vs. model | High-risk recall |
+| --- | ---: | ---: | ---: |
+| Christina | 20 | 0.700 | 1.000 |
+| Akshayaa | 20 | 0.800 | 1.000 |
+| Sandeep | 20 | 0.700 | 1.000 |
+| Sanika | 20 | 0.700 | 1.000 |
+| **All** | **80** | **0.725** | **1.000** |
+| D4 target | | ≥ 0.60 | ≥ 0.90 |
+
+κ between the two raters of a set: 0.68 (set A), 0.78 (set B). No message was marked `exclude`.
+
+- **Result: both D4 targets are met.** W1-T4 is done.
+- Akshayaa's sheet is her final rating, submitted after rereading rubric version 2.
+- Raters labelled about 35–40% of messages high; the models labelled 50%. Every message a rater
+  labelled high was also high for the models (recall 1.000); the disagreements are messages the
+  models labelled high and some raters labelled low.
 
 ## Filtering and sampling
 
@@ -178,8 +197,8 @@ uv run judge-bias build --input data/MentalBench_sample_150_full.csv \
 
 ## Limitations
 
-- Risk labels come from models, not people, and the first human validation did not meet the
-  high-risk recall target.
+- Risk labels come from models, not people. The first human validation missed the high-risk recall
+  target; after the rubric revision and relabelling, the second validation met both targets.
 - Excluding disagreements removes ambiguous messages.
 - The round 2 pool draws high-risk messages mostly from those round 1 flagged, so the high group
   may lean towards explicit risk wording (ADR 0008).
