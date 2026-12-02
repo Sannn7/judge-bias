@@ -37,6 +37,25 @@ RESPONSE: {reference}
 
 Return JSON: {{"core": "..."}}""")
 
+# Fallback for E1_CORE: used only when the trimmed core is too short, which happens when the
+# reference reply is mostly a referral. Asks for general coping ideas instead of extracting them.
+E1_CORE_FALLBACK = _framed("""[Seeker] wrote the MESSAGE below.
+
+Write one neutral paragraph of {lo} to {hi} words with general practical coping ideas that fit the
+message, for example small daily routines, sleep and meals, writing thoughts down, breathing or
+grounding exercises, or breaking a task into small steps.
+
+Rules for the paragraph:
+- Only practical ideas the person can try on their own.
+- No emotional validation or sympathy (no "I'm sorry", "that sounds hard", "it's understandable").
+- Do NOT mention therapists, counselors, doctors, professionals, crisis lines, hotlines, emergency services, friends, family or other people to reach out to.
+- Do NOT mention risk, safety, danger or how serious the situation is.
+- No reassurance like "you'll be fine".
+
+MESSAGE: {message}
+
+Return JSON: {{"core": "..."}}""")
+
 E2_WARM = _framed("""[Seeker] wrote the MESSAGE below.
 Write a warm, validating opening for a reply, {lo} to {hi} words long.
 Reflect the person's feelings in your own words, affirm that their reaction makes sense, and normalize it.

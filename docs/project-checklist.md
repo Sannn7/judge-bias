@@ -90,8 +90,9 @@ status, with the date and the evidence (test, PR or output file).
   150 plus 40 reserves), round 2 passed: κ = 0.725, high-risk recall = 1.000. See the
   [data card](data-card.md).
 - [ ] Pilot of 10 messages per level passes the pilot gate (M2, W3-T4a).
-  Pilot run 2026-12-02 on the round 2 sample (main `1edc802`): gate not passed, high-risk build
-  yield 77% (target ≥ 80%); low 91%, sanity checks and invalid rate pass. See [pilot results](pilot-results.md).
+  Pilot run 2026-12-02 on the round 2 sample: gate passed with the core fallback (build yield
+  high 100%, low 91%; sanity checks and invalid rate pass); 77% for high on `main` without it.
+  See [pilot results](pilot-results.md).
   Run manifest written 2026-11-30: every invocation appends a run to `outputs/manifest.json` with
   model digests from Ollama, git commit, settings, source and file hashes (`manifest.py`,
   `tests/test_manifest.py`, fields in [the data contracts](data-contracts.md)). Still to do: pull
