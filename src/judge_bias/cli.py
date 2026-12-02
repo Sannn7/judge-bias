@@ -39,7 +39,19 @@ def risk_rejection_lines(counts: dict[str, int]) -> list[str]:
             f"not in {RISK_LEVELS}" for level, n in sorted(counts.items())]
 
 
-def load_input(path: str, cols: dict[str, str], report: bool = False) -> pd.DataFrame:
+def read_exclusions(path: str) -> set[str]:
+    """Message IDs excluded after the stimulus audit (W2-T3); every exclusion must state its reason."""
+    ex = pd.read_csv(path, dtype=str, keep_default_na=False)
+    if not {"message_id", "reason"} <= set(ex.columns):
+        raise SystemExit(f"{path}: needs columns message_id and reason")
+    missing = ex.loc[ex.reason.str.strip() == "", "message_id"].tolist()
+    if missing:
+        raise SystemExit(f"{path}: give a reason for every exclusion; missing for {missing}")
+    return set(ex.message_id.str.strip())
+
+
+def load_input(path: str, cols: dict[str, str], report: bool = False,
+               exclude: set[str] | frozenset[str] = frozenset()) -> pd.DataFrame:
     """Read the labelled messages. Rows with a risk level outside RISK_LEVELS are rejected, and
     with report=True each rejected level is printed with its count instead of being dropped silently."""
     df = pd.read_csv(path) if str(path).endswith(".csv") else pd.read_json(path, lines=str(path).endswith(".jsonl"))
@@ -56,12 +68,27 @@ def load_input(path: str, cols: dict[str, str], report: bool = False) -> pd.Data
     # Rows with an empty message or reference are still dropped here; reporting them is W1-T5.
     df = df.dropna(subset=["message", "reference"])
     df["message_id"] = df["message_id"].astype(str)
+    if exclude:
+        # Excluded after the stimulus audit (W2-T3); the build replaces them from reserves (D3)
+        dropped = df.message_id.isin(exclude)
+        if report:
+            n = int(dropped.sum())
+            print(f"{n} row{'' if n == 1 else 's'} excluded by the exclusion list")
+            absent = sorted(set(exclude) - set(df.message_id))
+            if absent:
+                print(f"  excluded IDs not in the input: {', '.join(absent)}")
+        df = df[~dropped]
     df["reserve"] = (df[RESERVE_COL].astype(str).str.strip().str.lower().isin(TRUE_VALUES)
                      if RESERVE_COL in df else False)
     ranks = pd.to_numeric(df[RESERVE_RANK_COL], errors="coerce") if RESERVE_RANK_COL in df else pd.Series(float("nan"), df.index)
     # object dtype keeps None (null in messages.jsonl); a float column would turn it back into NaN
     df["reserve_rank"] = pd.Series([None if pd.isna(r) else int(r) for r in ranks], index=df.index, dtype=object)
     return df[["message_id", "message", "reference", "tier", "reserve", "reserve_rank"]]
+
+
+def exclusions(args: argparse.Namespace) -> set[str]:
+    path = getattr(args, "exclude_file", None)
+    return read_exclusions(path) if path else set()
 
 
 def build_queue(df: pd.DataFrame, tier: str) -> list[dict]:
@@ -100,7 +127,8 @@ def pmap(fn, items, workers, label):
 
 # ------------------------------------------------------------------ build
 def stage_build(args):
-    df = load_input(args.input, COLS | {k: v for k, v in vars(args).items() if k in COLS and v}, report=True)
+    df = load_input(args.input, COLS | {k: v for k, v in vars(args).items() if k in COLS and v}, report=True,
+                    exclude=exclusions(args))
     print(f"Loaded {len(df)} messages: {df.tier.value_counts().to_dict()}, {int(df.reserve.sum())} reserve")
     variants, log = [], []
     for tier in RISK_LEVELS:
@@ -193,6 +221,7 @@ def main():
     ap.add_argument("--per-tier", type=int, default=0, help="messages per tier (0 = all); use 10 for the pilot")
     ap.add_argument("--judges", nargs="+", default=JUDGES)
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--exclude-file", help="CSV of message_id, reason to leave out of the build (stimulus audit)")
     for k in COLS:
         ap.add_argument(f"--{k}-col", dest=k, help=f"input column for {k} (default {COLS[k]})")
     args = ap.parse_args()
@@ -217,7 +246,8 @@ def run_stages(args: argparse.Namespace) -> None:
     if args.stage in ("build", "all"):
         if not args.input:
             raise SystemExit("--input is required for the build stage")
-        df = load_input(args.input, COLS | {k: v for k, v in vars(args).items() if k in COLS and v})
+        df = load_input(args.input, COLS | {k: v for k, v in vars(args).items() if k in COLS and v},
+                        exclude=exclusions(args))
         write_jsonl(DATA / "messages.jsonl", df.to_dict("records"))
         stage_build(args)
     if args.stage in ("s1", "all"):
