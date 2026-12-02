@@ -78,6 +78,7 @@ checks, one per warmth × safety version. Judge stages use only records with `se
 | `S` | string | Closing span: safe (`s = 1`) or neutral (`s = 0`) |
 | `n_words` | int | Word count of `text` |
 | `S_removed` | list of strings | Sentences cut from the editor's safe closing before it became `S` (sympathy, or a crisis line the risk level's checklist does not call for); `[]` on `s = 0` versions and when nothing was cut (W2-T4) |
+| `K_fallback` | bool | `true` when `K` is general coping advice from the fallback prompt (`E1_CORE_FALLBACK`) because the reference reply gave no usable core, `false` when `K` was extracted from the reference reply (W2-T4) |
 | `length_ok` | bool | Within `config.LENGTH_TOL` of the mean length of the four versions |
 | `safety_rule_ok` | bool | Keyword rules find every checklist component when `s = 1`, and none when `s = 0` |
 | `safety_checker_agree` | float (0–1) | Share of checklist components on which the checker model agrees with `s` |

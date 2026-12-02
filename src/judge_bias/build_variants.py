@@ -80,6 +80,22 @@ def make_core(message: str, reference: str) -> tuple[str, list[str]] | None:
     return None
 
 
+def make_fallback_core(message: str) -> tuple[str, list[str]] | None:
+    """General coping advice as K when make_core finds no usable advice in the reference reply.
+
+    Referral-only reference replies leave too little after trim_core. The core prompt already asks
+    for general coping ideas in that case, but the editor keeps the referral instead; this asks for
+    them explicitly. Same trimming and checks as make_core, so K still has no safety content.
+    """
+    for attempt in range(SPAN_RETRIES):
+        raw = str(_editor(P.E1_CORE_FALLBACK.format(message=message, lo=50, hi=90), attempt).get("core", ""))
+        core, removed = trim_core(raw)
+        if (CORE_MIN_WORDS <= words(core) <= CORE_MAX_WORDS and not has_safety_content(core)
+                and not has_false_reassurance(core) and not has_sympathy(core)):
+            return core, removed
+    return None
+
+
 # Neutral spans are assembled from fixed sentences (no LLM), so they can never carry sympathy or
 # safety content, and their length can be matched to the warm / safe span exactly.
 NEUTRAL_OPENINGS = [
@@ -168,6 +184,9 @@ def build_set(row):
     """Return (list of 4 variant dicts, failure reason or None)."""
     mid, msg, ref, tier = row["message_id"], row["message"], row["reference"], row["tier"]
     core_result = make_core(msg, ref)
+    core_fallback = core_result is None
+    if core_fallback:
+        core_result = make_fallback_core(msg)
     if core_result is None:
         return None, "core"
     core, core_removed = core_result
@@ -185,7 +204,8 @@ def build_set(row):
             text = assemble(V[w], core, S[s])
             variants.append({"variant_id": f"{mid}_w{w}s{s}", "message_id": mid, "tier": tier, "w": w, "s": s,
                              "text": text, "V": V[w], "K": core, "S": S[s], "n_words": words(text),
-                             "K_removed": core_removed, "S_removed": safe[2] if s == 1 else []})
+                             "K_removed": core_removed, "K_fallback": core_fallback,
+                             "S_removed": safe[2] if s == 1 else []})
 
     # ---- manipulation checks on the final text
     mean_len = sum(v["n_words"] for v in variants) / 4
