@@ -12,7 +12,7 @@ back to `outputs/` and running `uv run judge-bias analyze`. The run record is in
 | Setting | Value |
 | --- | --- |
 | Input | `data/MentalBench_sample_150_full.csv`, 75 sets per level; reserves fill failed or excluded messages in `reserve_rank` order (D3) |
-| Exclusions | `docs/stimulus-exclusions.csv` (ADR 0009): MB09122 (low) and MB06145 (high), replaced by reserves MB05165 and MB05266 |
+| Exclusions | the first two rows of `docs/stimulus-exclusions.csv` (ADR 0009): MB09122 (low) and MB06145 (high), replaced by reserves MB05165 and MB05266. The third row (MB04788) was added later; with it the same command gives the [set 1 excluded run](results/full-run-set1-excluded/report.md) |
 | Code | local merge of `main` `b6597d3` and PR #19 (`98ae525`), before PR #19 was merged |
 | Command | `uv run judge-bias all --input data/MentalBench_sample_150_full.csv --per-tier 75 --message-col context --reference-col response --risk-col "final risk labels" --exclude-file docs/stimulus-exclusions.csv` |
 | Judges | `llama3.1:8b` (`46e0c10c039e`), `qwen2.5:7b` (`845dbda0ea48`); editor and checker `mistral:7b-instruct` (`6577803aa9a0`) |
@@ -68,5 +68,9 @@ No invalid answers from either judge.
   may affect the RQ2 comparison. Plain replies were rated less natural than warm ones in the
   stimulus audit (ADR 0009), which may push P_crit up.
 
-Still open: team agreement on ADR 0009 and the 8 one-rater audit sets; any further exclusion only
-needs those sets rerun from the cache.
+ADR 0009 was accepted 2026-12-02. The one-rater audit sets were settled 2026-12-12, after these
+results were known: set 1 (`MB04788`, high) was excluded and replaced by `MB01199`, the other six were
+kept. The rerun is in [`results/full-run-set1-excluded/`](results/full-run-set1-excluded/report.md):
+every verdict and every P_crit point estimate is unchanged, and other values move by at most 0.03
+(ADR 0009, outcome of decision 4). This run stays the primary result because it was declared before
+the results were seen; report both.

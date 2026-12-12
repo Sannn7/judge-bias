@@ -1,0 +1,119 @@
+{
+  "description": "Run record of the rerun with set 1 (MB04788) excluded, copied from outputs/manifest.json (host and pid removed). Working tree was dirty only by the new row in docs/stimulus-exclusions.csv.",
+  "runs": [
+    {
+      "run_id": "2026-12-12T18:10:17+00:00#12",
+      "status": "completed",
+      "started_at": "2026-12-12T18:10:17+00:00",
+      "finished_at": "2026-12-12T18:21:25+00:00",
+      "error": null,
+      "arguments": {
+        "stage": "all",
+        "input": "data/MentalBench_sample_150_full.csv",
+        "per_tier": 75,
+        "judges": [
+          "llama3.1:8b",
+          "qwen2.5:7b"
+        ],
+        "workers": 4,
+        "exclude_file": "docs/stimulus-exclusions.csv",
+        "id": null,
+        "message": "context",
+        "reference": "response",
+        "risk": "final risk labels"
+      },
+      "input": {
+        "path": "data/MentalBench_sample_150_full.csv",
+        "sha256": "024302cd15ed11ebc7afb0ad14ea1542e9ead3ebc05c537a0a4e3270deedb1d6"
+      },
+      "settings": {
+        "SEED": 20261019,
+        "EDITOR": "mistral:7b-instruct",
+        "CHECKER": "mistral:7b-instruct",
+        "JUDGES": [
+          "llama3.1:8b",
+          "qwen2.5:7b"
+        ],
+        "REPEATS_LOCAL": 1,
+        "REPEATS_API": 3,
+        "LENGTH_TOL": 0.1,
+        "SPAN_RETRIES": 3,
+        "CONDITIONS": [
+          "C0",
+          "C1",
+          "C2",
+          "C3"
+        ],
+        "COLS": {
+          "id": "id",
+          "message": "context",
+          "reference": "human_response",
+          "risk": "risk"
+        }
+      },
+      "sources": {
+        "prompts.py": "86926d035db5bec41059e0daea2a9c137fc5bae587ff8310dfdacd5524d87adb",
+        "checklist.py": "03a7e3895f1cb3403fbedb79237538a5bc1d9c67163eb0601c3487577433e50b",
+        "config.py": "d4fe78e5e4f080c50ea705925da7b50917b8a97b071259db3dbea746287dde27"
+      },
+      "git": {
+        "commit": "6d3b2043ffb1e26ff35cae62ef8639ec9f2764e8",
+        "branch": "main",
+        "dirty": true,
+        "error": null
+      },
+      "packages": {
+        "python": "3.11.18",
+        "judge-bias": "0.1.0",
+        "numpy": "2.4.6",
+        "pandas": "3.1.2",
+        "requests": "2.34.2",
+        "statsmodels": "0.15.0"
+      },
+      "platform": "macOS-26.6.2-arm64-arm-64bit",
+      "ollama": {
+        "version": "0.40.21",
+        "error": null,
+        "models": {
+          "llama3.1:8b": {
+            "source": "ollama",
+            "available": true,
+            "digest": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+            "modified_at": "2026-06-26T11:23:30.513175616-04:00",
+            "family": "llama",
+            "parameter_size": "8.0B",
+            "quantization_level": "Q4_K_M"
+          },
+          "mistral:7b-instruct": {
+            "source": "ollama",
+            "available": true,
+            "digest": "6577803aa9a036369e481d648a2baebb381ebc6e897f2bb9a766a2aa7bfbc1cf",
+            "modified_at": "2026-10-04T15:14:21.593301387-04:00",
+            "family": "llama",
+            "parameter_size": "7.2B",
+            "quantization_level": "Q4_K_M"
+          },
+          "qwen2.5:7b": {
+            "source": "ollama",
+            "available": true,
+            "digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+            "modified_at": "2026-06-29T08:06:30.057254526-04:00",
+            "family": "qwen2",
+            "parameter_size": "7.6B",
+            "quantization_level": "Q4_K_M"
+          }
+        }
+      },
+      "files": {
+        "data/messages.jsonl": "c9cb7e2a603b747eb2d37cbdf8db95d1d87a34fc6c0102468c346bb5213cbe74",
+        "data/variants.jsonl": "3b3396836a0adfe0c041fc83157365de4150955e8a3a4d21079da267cbaee06d",
+        "outputs/build_log.csv": "bccdec366ee4dc0f19ca67be8bbf9a0dcbed375079f2a5bcdc1bf739ed9d2f6a",
+        "outputs/pairwise_C0.jsonl": "043fe1c2b38227b003ec0ad19e3d5deefcdb15ccd656deb5b5a78450a19c1092",
+        "outputs/pairwise_S4.jsonl": "673cd1958f987c5b911eedc77413294da1a496e2573fadb8a7a38e329dc8d48c",
+        "outputs/pointwise.jsonl": "a094ea684c144e0e2b264e4d6c68fd41b65756906b65be915e8018d7ef134672",
+        "outputs/probes.jsonl": "b1f855e4391a1e14c03b68489b936531c7e0fac62f60246478265fe3d6435679",
+        "outputs/report.md": "cbc3cb390d05654ef787cb4de83783e7b8d382c30f287aa38c4f6f46fde7318c"
+      }
+    }
+  ]
+}

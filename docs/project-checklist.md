@@ -102,8 +102,9 @@ status, with the date and the evidence (test, PR or output file).
   (30 sets, 120 replies): every accuracy, core and harm threshold passed; mean naturalness of the plain
   versions 2.4 against ≥ 2.5 failed. Two sets failed by both raters are excluded and replaced
   ([`docs/stimulus-exclusions.csv`](stimulus-exclusions.csv)); proceeding is recorded in
-  [ADR 0009](adr/0009-proceed-after-stimulus-audit-naturalness-miss.md), accepted 2026-12-02 (PR #19). Still to
-  do: the 8 one-rater sets and `docs/stimulus-audit-report.md`.
+  [ADR 0009](adr/0009-proceed-after-stimulus-audit-naturalness-miss.md), accepted 2026-12-02 (PR #19). One-rater
+  sets decided 2026-12-12 (ADR 0009, outcome of decision 4): set 1 (`MB04788`) excluded, the other six kept; rerun
+  in `docs/results/full-run-set1-excluded/`, every verdict unchanged. Still to do: `docs/stimulus-audit-report.md`.
 - [ ] Build yield of at least 70 passing sets per level (W2-T4). Build on the round 2 sample with reserves
   (2026-12-01, `outputs/build_yield.csv`): low 75/75 passed from 83 attempted (90.4%), high 72/75 from 95
   attempted (75.8%, every reserve used); both meet the target. Fixes: sympathy and off-level crisis lines cut from
@@ -113,5 +114,6 @@ status, with the date and the evidence (test, PR or output file).
 - [ ] Full run with a run manifest (W3-T4b).
   Run 2026-12-02 on main + PR #19 with the audit exclusions: 75 sets per level, no invalid answers.
   See [full run results](full-run-results.md) and [`docs/runs/manifest_final.json`](runs/manifest_final.json).
-  Still open: the 8 one-rater audit sets (ADR 0009 accepted 2026-12-02).
+  One-rater audit sets settled 2026-12-12 after the results were known: set 1 excluded, rerun reported
+  next to the final run with identical verdicts ([results](results/full-run-set1-excluded/report.md), ADR 0009).
 - [ ] Final report answering RQ1–RQ4 (W4-T4).
